@@ -67,4 +67,4 @@ for name in ["okx", "bitget"]:
             "oi_amount": oi.get("openInterestAmount"),
         }, "time")
     except Exception as e:
-        print(name, "خطا:", str(e)[:150])‌
+        print(name, "خطا:", str(e)[:150])
