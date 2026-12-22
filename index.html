@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper Bot</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#eef2f5;--panel:#fff;--ink:#1b2a3a;--mut:#5f7183;--line:#d5dde5;--ac:#1f6f8b;--ac2:#d8ebf2;--ok:#2a7a4b;--bad:#b3412f}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1a24;--panel:#162330;--ink:#dbe6ee;--mut:#8ea3b5;--line:#25384a;--ac:#5bb5d1;--ac2:#1b3646;--ok:#5fc08a;--bad:#ff8d78}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Vazirmatn",Tahoma,"Segoe UI",sans-serif;line-height:1.7}
+main{max-width:880px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.5rem;font-weight:800;margin:6px 0 2px}
+h2{font-size:1.05rem;font-weight:600;margin:0 0 10px}
+.sub{color:var(--mut);font-size:.9rem;margin:0 0 18px}
+.verdict{font-size:1.25rem;font-weight:800;padding:14px 16px;border-inline-start:6px solid var(--ac);background:var(--panel);margin-bottom:22px}
+section{background:var(--panel);border:1px solid var(--line);padding:16px;margin-bottom:18px}
+.row{display:grid;grid-template-columns:56px 1fr 90px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.coin{font-weight:800}
+.track{height:10px;background:var(--ac2);position:relative}
+.fill{position:absolute;inset-block:0;inset-inline-start:0;background:var(--ac)}
+.num{direction:ltr;text-align:end;font-variant-numeric:tabular-nums}
+.small{color:var(--mut);font-size:.85rem}
+.wallet{display:flex;gap:28px;flex-wrap:wrap}
+.wallet b{font-size:1.4rem;font-weight:800;direction:ltr;display:inline-block}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+#log{max-height:360px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.m{padding:8px 12px;max-width:92%;white-space:pre-wrap}
+.me{background:var(--ac2);align-self:flex-start}
+.bot{background:var(--bg);border:1px solid var(--line);align-self:flex-end}
+.quick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+button,input{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--ac);color:var(--ac);padding:6px 12px;cursor:pointer}
+button:hover{background:var(--ac2)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.send{background:var(--ac);color:var(--bg)}
+input{background:var(--bg);border:1px solid var(--line);padding:7px 10px;width:100%}
+.ask{display:flex;gap:8px}
+.keys{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-bottom:10px}
+@media (max-width:560px){.keys{grid-template-columns:1fr}.row{grid-template-columns:48px 1fr 74px}}
+</style>
+</head>
+<body>
+<main>
+<h1>ربات دمو</h1>
+<p class="sub">فقط سیگنال را نشان می‌دهد. هیچ معامله واقعی انجام نمی‌شود.</p>
+<div class="verdict" id="verdict">در حال خواندن داده...</div>
+
+<section>
+<h2>پوزیشن هر ارز (درصد سهم خودش)</h2>
+<div id="coins"></div>
+<p class="small" id="when"></p>
+</section>
+
+<section>
+<h2>کیف پول فرضی</h2>
+<div class="wallet" id="wallet"></div>
+<p class="small" id="wnote"></p>
+</section>
+
+<section>
+<h2>سؤال از Gemini</h2>
+<div class="keys">
+<input id="key" type="password" placeholder="کلید Gemini (فقط در مرورگر خودت می‌ماند)" autocomplete="off">
+<input id="model" value="gemini-2.5-flash" aria-label="نام مدل">
+</div>
+<label class="small"><input id="rem" type="checkbox" style="width:auto"> کلید را در همین مرورگر به خاطر بسپار</label>
+<div class="quick" style="margin-top:10px">
+<button data-q="وضعیت امروز ربات را خلاصه کن.">وضعیت امروز</button>
+<button data-q="چرا ربات الان در بازار نیست؟ با اعداد توضیح بده.">چرا بیرون از بازار؟</button>
+<button data-q="کیف پول فرضی چه شده و آیا این عدد معنی‌دار است؟">کیف پول فرضی</button>
+<button data-q="فاندینگ و OI را ساده توضیح بده.">فاندینگ و OI</button>
+</div>
+<div id="log" aria-live="polite"></div>
+<div class="ask">
+<input id="q" placeholder="سؤالت را بنویس">
+<button class="send" id="go">بپرس</button>
+</div>
+</section>
+<p class="small">این صفحه توصیه مالی نیست. جواب مدل زبانی ممکن است اشتباه باشد؛ همیشه با جدول بالا مقایسه کن.</p>
+</main>
+
+<script>
+const BASE = "https://raw.githubusercontent.com/irancom98ust-hue/btc-paper-bot/main/data/";
+const NAMES = ["BTC", "ETH", "BNB", "SOL", "XRP"];
+const $ = id => document.getElementById(id);
+const D = {portfolio: [], signal: [], okx: [], bitget: []};
+
+function parse(t){
+  const L = t.trim().split(/\r?\n/);
+  const H = L[0].split(",");
+  return L.slice(1).filter(Boolean).map(l => {
+    const c = l.split(","), o = {};
+    H.forEach((h, i) => o[h] = c[i]);
+    return o;
+  });
+}
+async function getCsv(f){
+  for (const u of ["data/" + f, BASE + f]) {
+    try {
+      const r = await fetch(u, {cache: "no-store"});
+      if (r.ok) return parse(await r.text());
+    } catch (e) {}
+  }
+  return [];
+}
+const fmt = (n, d = 2) => Number(n).toLocaleString("en-US", {maximumFractionDigits: d});
+
+function wallet(P){
+  if (P.length < 2) return null;
+  let eq = 1000, hold = 1, peak = 1000, dd = 0;
+  for (let i = 1; i < P.length; i++) {
+    let s = 0, h = 0;
+    NAMES.forEach(n => {
+      const r = P[i][n + "_close"] / P[i - 1][n + "_close"] - 1;
+      const pos = +P[i - 1][n + "_size"];
+      const prev = i >= 2 ? +P[i - 2][n + "_size"] : pos;
+      s += pos * r - Math.abs(pos - prev) * 0.001;
+      h += r;
+    });
+    eq *= 1 + s / NAMES.length;
+    hold *= 1 + h / NAMES.length;
+    peak = Math.max(peak, eq);
+    dd = Math.min(dd, eq / peak - 1);
+  }
+  return {eq, hold: (hold - 1) * 100, dd: dd * 100, rows: P.length};
+}
+
+function render(){
+  const P = D.portfolio, last = P[P.length - 1];
+  if (!last) {
+    $("verdict").textContent = "داده‌ای پیدا نشد. فایل data/portfolio_log.csv را در ریپو بررسی کن.";
+    return;
+  }
+  let inMkt = 0;
+  $("coins").innerHTML = "";
+  NAMES.forEach(n => {
+    const sz = +last[n + "_size"] * 100;
+    if (sz > 0) inMkt++;
+    const d = document.createElement("div");
+    d.className = "row";
+    d.innerHTML = '<span class="coin">' + n + '</span><div class="track"><div class="fill" style="width:' + sz + '%"></div></div><span class="num">' + fmt(sz, 0) + '% | ' + fmt(last[n + "_close"], 2) + '</span>';
+    $("coins").appendChild(d);
+  });
+  const ex = +last.portfolio_exposure * 100;
+  $("verdict").textContent = inMkt === 0
+    ? "همه ۵ ارز زیر روند هستند. ربات نقد می‌ماند."
+    : inMkt + " ارز از ۵ ارز بالای روند هستند. حضور کل در بازار: " + fmt(ex, 0) + "%.";
+  $("when").textContent = "آخرین کندل کامل: " + last.date + " | ردیف‌های لاگ: " + P.length;
+  const w = wallet(P);
+  if (!w) {
+    $("wallet").innerHTML = '<span>هنوز دو ردیف لاگ نداریم.</span>';
+  } else {
+    const cls = w.eq >= 1000 ? "pos" : "neg";
+    $("wallet").innerHTML =
+      '<div>ربات<br><b class="' + cls + '">' + fmt(w.eq) + '</b> دلار</div>' +
+      '<div>نگهداری ۵ ارز<br><b>' + fmt(w.hold, 1) + '%</b></div>' +
+      '<div>بیشترین افت<br><b>' + fmt(w.dd, 1) + '%</b></div>';
+    $("wnote").textContent = w.rows < 60 ? "با کمتر از ۶۰ ردیف این اعداد معنی آماری ندارند." : "";
+  }
+}
+
+function context(){
+  const tail = (a, n) => a.slice(-n);
+  return JSON.stringify({
+    portfolio_log_last_8_rows: tail(D.portfolio, 8),
+    btc_signal_last_5_rows: tail(D.signal, 5),
+    okx_funding_oi_last_5: tail(D.okx, 5),
+    bitget_funding_oi_last_5: tail(D.bitget, 5),
+    wallet_summary: wallet(D.portfolio)
+  });
+}
+const SYS = "You are the assistant of a personal paper-trading dashboard. Answer in Persian, short and plain. " +
+  "Use ONLY the DATA below; never invent numbers. The bot is a trend-following rule (price above 150-day SMA, position size = 0.40 / annualized 20-day volatility, capped at 100%, no leverage, 0.1% fee) " +
+  "on BTC, ETH, BNB, SOL, XRP. It does not trade real money. Position size 0 means stay in cash. " +
+  "If data is too short to conclude, say so. Do not give financial advice or tell the user to buy or sell.\nDATA:\n";
+const hist = [];
+
+function add(cls, text){
+  const d = document.createElement("div");
+  d.className = "m " + cls;
+  d.textContent = text;
+  $("log").appendChild(d);
+  $("log").scrollTop = $("log").scrollHeight;
+  return d;
+}
+async function ask(q){
+  q = q.trim();
+  if (!q) return;
+  const key = $("key").value.trim();
+  if (!key) { add("bot", "اول کلید Gemini را در کادر بالا بچسبان."); return; }
+  try {
+    if ($("rem").checked) localStorage.setItem("gk", key); else localStorage.removeItem("gk");
+  } catch (e) {}
+  add("me", q);
+  $("q").value = "";
+  const wait = add("bot", "...");
+  hist.push({role: "user", parts: [{text: q}]});
+  try {
+    const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent($("model").value.trim()) + ":generateContent";
+    const r = await fetch(url, {
+      method: "POST",
+      headers: {"Content-Type": "application/json", "x-goog-api-key": key},
+      body: JSON.stringify({
+        system_instruction: {parts: [{text: SYS + context()}]},
+        contents: hist.slice(-8)
+      })
+    });
+    const j = await r.json();
+    if (j.error) throw new Error(j.error.message);
+    const t = (j.candidates[0].content.parts || []).map(p => p.text || "").join("");
+    wait.textContent = t || "جوابی برنگشت.";
+    hist.push({role: "model", parts: [{text: t}]});
+  } catch (e) {
+    hist.pop();
+    wait.textContent = "خطا: " + e.message + "\nاگر درباره نام مدل است، نام را در کادر کنار کلید عوض کن.";
+  }
+}
+
+document.querySelectorAll("[data-q]").forEach(b => b.onclick = () => ask(b.dataset.q));
+$("go").onclick = () => ask($("q").value);
+$("q").addEventListener("keydown", e => { if (e.key === "Enter") ask($("q").value); });
+try { const k = localStorage.getItem("gk"); if (k) { $("key").value = k; $("rem").checked = true; } } catch (e) {}
+
+(async () => {
+  [D.portfolio, D.signal, D.okx, D.bitget] = await Promise.all([
+    getCsv("portfolio_log.csv"), getCsv("signal_log.csv"),
+    getCsv("okx_funding_oi.csv"), getCsv("bitget_funding_oi.csv")
+  ]);
+  render();
+})();
+</script>
+</body>
+</html>
