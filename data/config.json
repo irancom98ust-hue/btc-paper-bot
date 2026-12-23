@@ -1,0 +1,22 @@
+{
+  "coins": [
+    "BTC",
+    "ETH",
+    "BNB",
+    "SOL",
+    "XRP"
+  ],
+  "capital": 1000,
+  "fee": 0.001,
+  "target_vol": 0.4,
+  "combine": "all",
+  "allow_short": false,
+  "techniques": [
+    {
+      "type": "trend",
+      "p": [
+        150
+      ]
+    }
+  ]
+}
