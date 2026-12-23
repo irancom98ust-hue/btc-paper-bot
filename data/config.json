@@ -1,22 +1,12 @@
 {
-  "coins": [
-    "BTC",
-    "ETH",
-    "BNB",
-    "SOL",
-    "XRP"
-  ],
+  "coins": ["BTC", "ETH", "BNB", "SOL", "XRP"],
+  "markets": ["GOLD"],
   "capital": 1000,
   "fee": 0.001,
   "target_vol": 0.4,
+  "target_vol_traditional": 0.1,
+  "timeframe": "1D",
   "combine": "all",
   "allow_short": false,
-  "techniques": [
-    {
-      "type": "trend",
-      "p": [
-        150
-      ]
-    }
-  ]
+  "techniques": [{"type": "trend", "p": [150]}]
 }
