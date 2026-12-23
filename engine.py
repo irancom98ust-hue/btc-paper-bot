@@ -20,10 +20,17 @@ DEFAULT_CFG = {
     "capital": 1000,
     "fee": 0.001,
     "target_vol": 0.40,
+    "target_vol_traditional": 0.10,
+    "markets": ["GOLD", "EURUSD"],
+    "timeframe": "1D",
     "combine": "all",
     "allow_short": False,
     "techniques": [{"type": "trend", "p": [150]}],
 }
+SYMBOLS = {"GOLD": "GC=F", "EURUSD": "EURUSD=X"}  # yfinance symbols; crypto uses COIN-USD
+TRAD = set(SYMBOLS)
+STEP = {"1D": pd.Timedelta(days=1), "4H": pd.Timedelta(hours=4), "1H": pd.Timedelta(hours=1)}
+PER_DAY = {"1D": 1, "4H": 6, "1H": 24}
 TRADE_COLS = ["coin", "dir", "opened", "closed", "entry", "exit", "usd",
               "net_pct", "pnl_usd", "why_open", "why_close"]
 
@@ -80,7 +87,7 @@ def decide(df, cfg):
     d = raw if (raw > 0 or (raw < 0 and cfg["allow_short"])) else 0
     why = "; ".join("%s%s=%+d" % (t["type"], "/".join(str(x) for x in t["p"]), x)
                     for t, x in zip(techs, v))
-    return {"raw": raw, "dir": d, "why": why, "sig": str(df.index[-1])[:10]}
+    return {"raw": raw, "dir": d, "why": why, "sig": str(df.index[-1])[:10] if cfg["timeframe"] == "1D" else str(df.index[-1])}
 
 
 # ------------------------------------------------------ support / resistance
@@ -108,11 +115,17 @@ def sr_levels(df, price):
     return sup, res
 
 
-def plan_trade(df, price, direction, cfg):
+def assets(cfg):
+    return list(cfg["coins"]) + [m for m in cfg["markets"] if m not in cfg["coins"]]
+
+
+def plan_trade(df, price, direction, cfg, coin):
     c = df["Close"].to_numpy(float)
     rets = np.diff(c[-21:]) / c[-21:-1]
-    vol = float(np.std(rets, ddof=1) * np.sqrt(365))
-    size = min(1.0, cfg["target_vol"] / vol)
+    days = 252 if coin in TRAD else 365
+    vol = float(np.std(rets, ddof=1) * np.sqrt(days * PER_DAY[cfg["timeframe"]]))
+    tv = cfg["target_vol_traditional"] if coin in TRAD else cfg["target_vol"]
+    size = min(1.0, tv / vol)
     sup, res = sr_levels(df, price)
     p = price
     if direction > 0:
@@ -160,6 +173,13 @@ def close_trade(tr, exit_px, reason, ts, cfg, why_close):
             "why_close": ("%s %s" % (reason, why_close)).strip()}
 
 
+def market_open(coin, hourly, now):
+    if coin not in TRAD:
+        return True
+    hh = hourly.get(coin)
+    return hh is not None and len(hh) > 0 and (now - utc_index(hh)[-1]) <= pd.Timedelta(hours=3)
+
+
 def step(now, daily, hourly, state, cfg):
     """One engine run. Returns (closed_rows, votes_text, action_text)."""
     closed, action = [], "none"
@@ -197,7 +217,7 @@ def step(now, daily, hourly, state, cfg):
 
     votes = []
     opened = False
-    for c in cfg["coins"]:
+    for c in assets(cfg):
         if c not in daily:
             votes.append("%s:?" % c)
             continue
@@ -205,9 +225,11 @@ def step(now, daily, hourly, state, cfg):
         votes.append("%s:%s" % (c, "?" if d["raw"] is None else "%+d" % d["raw"]))
         if state.get("open") or opened or d["dir"] == 0:
             continue
+        if not market_open(c, hourly, now):
+            continue
         if state["last_sig"].get(c) == d["sig"]:
             continue
-        plan = plan_trade(daily[c], px[c], d["dir"], cfg)
+        plan = plan_trade(daily[c], px[c], d["dir"], cfg, c)
         usd = cfg["capital"] * plan["size"]
         state["open"] = {"coin": c, "dir": d["dir"], "usd": usd, "size": plan["size"],
                          "entry": px[c], "stop": plan["stop"], "target": plan["target"],
@@ -279,20 +301,41 @@ def clean(s):
 
 def fetch(coin, period, interval):
     import yfinance as yf
-    df = yf.download(coin + "-USD", period=period, interval=interval, progress=False)
+    df = yf.download(SYMBOLS.get(coin, coin + "-USD"), period=period, interval=interval, progress=False)
     df.columns = df.columns.get_level_values(0)
     return df.dropna()
+
+
+def drop_incomplete(df, tf, now):
+    idx = utc_index(df)
+    return df[(idx + STEP[tf]) <= now]
+
+
+def fetch_series(coin, tf, now):
+    if tf == "1D":
+        df = fetch(coin, "2y", "1d")
+    elif tf == "1H":
+        df = fetch(coin, "60d", "1h")
+    else:  # 4H is built from hourly candles
+        df = fetch(coin, "120d", "1h")
+        df.index = utc_index(df)
+        df = df.resample("4h").agg({"Open": "first", "High": "max", "Low": "min", "Close": "last"}).dropna()
+    return drop_incomplete(df, tf, now)
 
 
 def main():
     os.makedirs(DATA, exist_ok=True)
     cfg, state = load_cfg(), load_state()
+    if cfg["timeframe"] not in STEP:
+        print("unknown timeframe, using 1D")
+        cfg["timeframe"] = "1D"
+    now = pd.Timestamp.now("UTC")
     daily, hourly = {}, {}
-    for c in cfg["coins"]:
+    for c in assets(cfg):
         try:
-            daily[c] = fetch(c, "2y", "1d").iloc[:-1]  # drop today's incomplete candle
+            daily[c] = fetch_series(c, cfg["timeframe"], now)
         except Exception as e:
-            print(c, "daily error:", str(e)[:100])
+            print(c, "series error:", str(e)[:100])
         try:
             hourly[c] = fetch(c, "7d", "1h")
         except Exception as e:
@@ -300,7 +343,6 @@ def main():
     if not daily:
         print("no data, engine skipped")
         return
-    now = pd.Timestamp.now("UTC")
     closed, votes, action = step(now, daily, hourly, state, cfg)
     if closed:
         rows = [[clean(r[k]) if k.startswith("why") else r[k] for k in TRADE_COLS] for r in closed]

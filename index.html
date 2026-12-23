@@ -51,7 +51,10 @@ input,select,textarea{background:var(--bg);border:1px solid var(--line);padding:
 
 <section>
 <h2>نمودار روزانه و کارهای ربات</h2>
+<div class="ask" style="margin-bottom:10px;align-items:center"><span class="small" style="white-space:nowrap">تایم‌فریم:</span><select id="tf" aria-label="تایم فریم"><option value="1h">۱ ساعته</option><option value="4h">۴ ساعته</option><option value="1d">روزانه</option></select></div>
+<p class="small warn" id="tfwarn"></p>
 <div class="quick" id="tabs"></div>
+<p class="small">طلا و EUR/USD از جفت‌های توکنی (XAUT یا PAXG و EUR/USDT) گرفته می‌شوند. تقریب خوبی از قیمت واقعی‌اند ولی دقیقاً همان نیستند و آخر هفته هم معامله می‌شوند.</p>
 <div id="tv" dir="ltr"></div>
 <p class="small" id="tvnote"></p>
 <p class="small" id="sr"></p>
@@ -82,7 +85,7 @@ input,select,textarea{background:var(--bg);border:1px solid var(--line);padding:
 
 <section>
 <h2>تکنیک‌های ربات</h2>
-<p class="small">ربات فقط وقتی معامله باز می‌کند که تکنیک‌های روشن طبق «قانون ترکیب» موافق باشند. هر تکنیک روی آخرین کندل روزانه‌ی کامل رأی می‌دهد. رأی‌های زیر برای ارزِ انتخاب‌شده در نمودار است.</p>
+<p class="small">ربات فقط وقتی معامله باز می‌کند که تکنیک‌های روشن طبق «قانون ترکیب» موافق باشند. هر تکنیک روی آخرین کندل کامل تایم‌فریم انتخاب‌شده رأی می‌دهد. رأی‌های زیر برای ارزِ انتخاب‌شده در نمودار است.</p>
 <div id="techs"></div>
 <div class="ask" style="margin-top:12px"><select id="ttype" aria-label="نوع تکنیک"></select><input id="tp1" type="number" min="1"><input id="tp2" type="number" min="1"><button id="tadd">اضافه کن</button></div>
 <div class="ask" style="margin-top:10px;align-items:center"><span class="small" style="white-space:nowrap">قانون ترکیب:</span><select id="comb" aria-label="قانون ترکیب"><option value="all">همه موافق باشند</option><option value="majority">اکثریت موافق باشد</option></select></div>
@@ -159,6 +162,16 @@ input,select,textarea{background:var(--bg);border:1px solid var(--line);padding:
 <script>
 const BASE = "https://raw.githubusercontent.com/irancom98ust-hue/btc-paper-bot/main/data/";
 const NAMES = ["BTC", "ETH", "BNB", "SOL", "XRP"];
+const ASSETS = NAMES.concat(["GOLD", "EUR"]);
+const SYM = {BTC: ["BTC-USDT", "BTCUSDT"], ETH: ["ETH-USDT", "ETHUSDT"], BNB: ["BNB-USDT", "BNBUSDT"], SOL: ["SOL-USDT", "SOLUSDT"],
+  XRP: ["XRP-USDT", "XRPUSDT"], GOLD: ["XAUT-USDT", "PAXGUSDT"], EUR: ["EUR-USDT", "EURUSDT"]};
+const LABEL = {GOLD: "طلا", EUR: "EUR/USD"};
+const TFS = {"1h": {okx: "1H", bn: "1h", h: 1, name: "۱ ساعته"}, "4h": {okx: "4H", bn: "4h", h: 4, name: "۴ ساعته"}, "1d": {okx: "1Dutc", bn: "1d", h: 24, name: "روزانه"}};
+let TF = "1d";
+try { const z = localStorage.getItem("tf"); if (TFS[z]) TF = z; } catch (e) {}
+const ppy = () => 365 * 24 / TFS[TF].h;
+const tvOf = c => (c === "GOLD" || c === "EUR") ? 0.10 : 0.40;
+const tstr = t => { const z = new Date(t).toISOString(); return TF === "1d" ? z.slice(0, 10) : z.slice(0, 16).replace("T", " "); };
 const $ = id => document.getElementById(id);
 const D = {portfolio: [], signal: [], okx: [], bitget: []};
 
@@ -299,6 +312,7 @@ function context(){
     bitget_funding_oi_last_5: tail(D.bitget, 5),
     wallet_summary: wallet(D.portfolio),
     chart_coin: cur,
+    timeframe: TF,
     chart_recent_bot_actions: lastEvents,
     bot_techniques_enabled: techs.filter(t => t.on).map(t => (t.name || t.type) + "(" + (t.p || []).join(",") + ")"),
     server_engine: SRV.state ? {open: SRV.state.open, stats: SRV.stats, last_run: SRV.last} : null,
@@ -366,17 +380,17 @@ const OKX = "https://www.okx.com/api/v5/market/";
 async function jget(u){ const r = await fetch(u); if (!r.ok) throw new Error(r.status); return r.json(); }
 const okRow = r => ({t: +r[0], o: +r[1], h: +r[2], l: +r[3], c: +r[4], k: r[8] === "1"});
 async function candlesOkx(c){
-  const inst = c + "-USDT";
-  let rows = (await jget(OKX + "candles?instId=" + inst + "&bar=1Dutc&limit=300")).data;
+  const inst = SYM[c][0], bar = TFS[TF].okx;
+  let rows = (await jget(OKX + "candles?instId=" + inst + "&bar=" + bar + "&limit=300")).data;
   for (let i = 0; i < 4 && rows.length; i++) {
-    const j = await jget(OKX + "history-candles?instId=" + inst + "&bar=1Dutc&limit=100&after=" + rows[rows.length - 1][0]);
+    const j = await jget(OKX + "history-candles?instId=" + inst + "&bar=" + bar + "&limit=100&after=" + rows[rows.length - 1][0]);
     if (!j.data || !j.data.length) break;
     rows = rows.concat(j.data);
   }
   return rows.map(okRow).sort((a, b) => a.t - b.t);
 }
 async function candlesBinance(c){
-  const j = await jget("https://data-api.binance.vision/api/v3/klines?symbol=" + c + "USDT&interval=1d&limit=1000");
+  const j = await jget("https://data-api.binance.vision/api/v3/klines?symbol=" + SYM[c][1] + "&interval=" + TFS[TF].bn + "&limit=1000");
   return j.map(r => ({t: +r[0], o: +r[1], h: +r[2], l: +r[3], c: +r[4], k: +r[6] < Date.now()}));
 }
 async function getCandles(c){
@@ -386,7 +400,7 @@ async function getCandles(c){
 }
 
 // same rule as bot.py: close > SMA150, size = 0.40 / annualized 20d vol, capped at 1
-function replay(x){
+function replay(x, c){
   const n = x.length, sma = Array(n).fill(null), size = Array(n).fill(0), ev = [];
   for (let i = 149; i < n; i++) {
     let s = 0; for (let j = i - 149; j <= i; j++) s += x[j].c; sma[i] = s / 150;
@@ -396,7 +410,7 @@ function replay(x){
     const r = []; for (let j = i - 19; j <= i; j++) r.push(x[j].c / x[j - 1].c - 1);
     const m = r.reduce((a, b) => a + b, 0) / 20;
     const sd = Math.sqrt(r.reduce((a, b) => a + (b - m) * (b - m), 0) / 19);
-    size[i] = x[i].c > sma[i] ? Math.min(1, 0.40 / (sd * Math.sqrt(365))) : 0;
+    size[i] = x[i].c > sma[i] ? Math.min(1, tvOf(c) / (sd * Math.sqrt(ppy()))) : 0;
     if (i > 150 && x[i - 1].k) {
       if (size[i - 1] === 0 && size[i] > 0) ev.push({i, type: "in"});
       if (size[i - 1] > 0 && size[i] === 0) ev.push({i, type: "out"});
@@ -428,7 +442,7 @@ function initChart(){
   return true;
 }
 function draw(c){
-  const {x, src} = cache[c], b = replay(x);
+  const {x, src} = cache[c], b = replay(x, c);
   candleS.setData(x.map(k => ({time: k.t / 1000, open: k.o, high: k.h, low: k.l, close: k.c})));
   smaS.setData(b.sma.map((v, i) => v == null ? null : {time: x[i].t / 1000, value: v}).filter(Boolean));
   botMk = (b.ev.map(e => e.type === "in"
@@ -439,26 +453,27 @@ function draw(c){
 
   const lastK = x.map(k => k.k).lastIndexOf(true);
   const sz = b.size[lastK];
-  $("tvnote").textContent = "منبع قیمت: " + src + " | آخرین کندل کامل: " + new Date(x[lastK].t).toISOString().slice(0, 10) +
+  $("tvnote").textContent = "منبع قیمت: " + src + " | آخرین کندل کامل: " + tstr(x[lastK].t) +
     " | " + (sz > 0 ? "ربات در بازار است (" + fmt(sz * 100, 0) + "% سهم این ارز)" : "ربات نقد است (زیر SMA 150)") +
-    ". فلش‌ها قانون ربات را روی کندل‌های گذشته بازسازی کرده‌اند؛ از ۱۸ دسامبر ۲۰۲۶ به بعد با لاگ واقعی یکی‌اند.";
+    ". فلش‌ها قانون ربات را روی کندل‌های گذشته بازسازی کرده‌اند" + (TF === "1d" && NAMES.includes(c) ? "؛ از ۱۸ دسامبر ۲۰۲۶ به بعد با لاگ واقعی یکی‌اند." : "؛ برای این ارز یا تایم‌فریم لاگ زنده نداریم.");
   lastEvents = b.ev.slice(-8).reverse().map(e => ({
-    date: new Date(x[e.i].t).toISOString().slice(0, 10), action: e.type === "in" ? "enter" : "exit", close: x[e.i].c}));
+    date: tstr(x[e.i].t), action: e.type === "in" ? "enter" : "exit", close: x[e.i].c}));
   const box = $("events");
   box.innerHTML = "";
   if (!lastEvents.length) box.innerHTML = '<p class="small">در این بازه هنوز ورود یا خروجی ثبت نشده.</p>';
   b.ev.slice(-8).reverse().forEach(e => {
     const d = document.createElement("div");
     d.className = "ev";
-    d.innerHTML = '<span>' + new Date(x[e.i].t).toISOString().slice(0, 10) + '</span><b class="' + e.type + '">' +
+    d.innerHTML = '<span>' + tstr(x[e.i].t) + '</span><b class="' + e.type + '">' +
       (e.type === "in" ? "ورود" : "خروج") + '</b><span class="num">' + fmt(x[e.i].c, 2) + '</span>';
     box.appendChild(d);
   });
 }
 async function showCoin(c){
   if (!initChart()) return;
+  ch.applyOptions({timeScale: {timeVisible: TF !== "1d"}});
   cur = c;
-  $("tcoin").textContent = "ارز: " + c;
+  $("tcoin").textContent = "ارز: " + (LABEL[c] || c);
   document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.c === c));
   $("tvnote").textContent = "در حال گرفتن قیمت...";
   try { cache[c] = await getCandles(c); draw(c); }
@@ -469,8 +484,8 @@ async function refreshLast(){
   if (!e || document.hidden) return;
   try {
     let rows;
-    if (e.src === "OKX") rows = (await jget(OKX + "candles?instId=" + cur + "-USDT&bar=1Dutc&limit=2")).data.map(okRow);
-    else rows = (await jget("https://data-api.binance.vision/api/v3/klines?symbol=" + cur + "USDT&interval=1d&limit=2"))
+    if (e.src === "OKX") rows = (await jget(OKX + "candles?instId=" + SYM[cur][0] + "&bar=" + TFS[TF].okx + "&limit=2")).data.map(okRow);
+    else rows = (await jget("https://data-api.binance.vision/api/v3/klines?symbol=" + SYM[cur][1] + "&interval=" + TFS[TF].bn + "&limit=2"))
       .map(r => ({t: +r[0], o: +r[1], h: +r[2], l: +r[3], c: +r[4], k: +r[6] < Date.now()}));
     rows.sort((a, b) => a.t - b.t).forEach(r => {
       const i = e.x.findIndex(k => k.t === r.t);
@@ -513,13 +528,13 @@ function levels(x, price){
 
 async function hourly(c){
   try {
-    return (await jget(OKX + "candles?instId=" + c + "-USDT&bar=1H&limit=300")).data
+    return (await jget(OKX + "candles?instId=" + SYM[c][0] + "&bar=1H&limit=300")).data
       .map(r => ({t: +r[0], h: +r[2], l: +r[3], c: +r[4]})).sort((a, b) => a.t - b.t);
   } catch (e) {}
-  return (await jget("https://data-api.binance.vision/api/v3/klines?symbol=" + c + "USDT&interval=1h&limit=300"))
+  return (await jget("https://data-api.binance.vision/api/v3/klines?symbol=" + SYM[c][1] + "&interval=1h&limit=300"))
     .map(r => ({t: +r[0], h: +r[2], l: +r[3], c: +r[4]}));
 }
-const dayT = t => Math.floor(t / 864e5) * 864e5 / 1000;
+const dayT = t => { const m = TFS[TF].h * 36e5; return Math.floor(t / m) * m / 1000; };
 function tradeMk(){
   const e = cache[cur]; if (!e) return [];
   const have = new Set(e.x.map(k => k.t / 1000)), out = [];
@@ -684,7 +699,7 @@ async function openBot(c, dir, why, auto){
   const cap = +$("usd").value || 1000, x = cache[c].x, i = lastIdx(x), r = [];
   for (let j = i - 19; j <= i; j++) r.push(x[j].c / x[j - 1].c - 1);
   const m = r.reduce((u, v) => u + v, 0) / 20;
-  const vol = Math.sqrt(r.reduce((u, v) => u + (v - m) * (v - m), 0) / 19) * Math.sqrt(365), size = Math.min(1, 0.40 / vol);
+  const vol = Math.sqrt(r.reduce((u, v) => u + (v - m) * (v - m), 0) / 19) * Math.sqrt(ppy()), size = Math.min(1, tvOf(c) / vol);
   const hk = await hourly(c), p = hk[hk.length - 1].c;
   levels(x, p);
   const sup = SR.sup[0], res = SR.res[0];
@@ -738,7 +753,7 @@ async function autoScan(){
   if (!$("auto").checked || scanning) return;
   scanning = true;
   try {
-    for (const c of NAMES) {
+    for (const c of ASSETS) {
       if (cache[c] && !cache[c].at) cache[c].at = Date.now();
       if (!cache[c] || Date.now() - cache[c].at > 36e5) {
         try { const f = await getCandles(c); f.at = Date.now(); cache[c] = f; } catch (e) {}
@@ -746,7 +761,7 @@ async function autoScan(){
     }
     if (trade) await checkExit(lastPx);
     const sym = []; let opened = false;
-    for (const c of NAMES) {
+    for (const c of ASSETS) {
       if (!cache[c]) { sym.push(c + " ؟"); continue; }
       const d = await decide(c);
       sym.push(c + (d.dir > 0 ? " ▲" : d.dir < 0 ? " ▼" : " –"));
@@ -796,7 +811,7 @@ async function quickTest(code, p){
 }
 function showTest(q){
   if (q.err) { $("ttres").textContent = "خطا: " + q.err; return false; }
-  $("ttres").textContent = "بک‌تست سریع روی " + q.n + " کندل روزانه " + cur + " (فقط Long، کارمزد ۰.۱٪ هر طرف):\n" +
+  $("ttres").textContent = "بک‌تست سریع روی " + q.n + " کندل " + TFS[TF].name + " " + (LABEL[cur] || cur) + " (فقط Long، کارمزد ۰.۱٪ هر طرف):\n" +
     "سود: " + fmt(q.ret, 1) + "% | نگهداری: " + fmt(q.hold, 1) + "% | بیشترین افت: " + fmt(q.dd, 1) + "% | تعداد تغییر پوزیشن: " + q.trades +
     " | زمان در بازار: " + fmt(q.inm, 0) + "%\n" + (q.warn ? "هشدار: کد در بعضی کندل‌ها خطا داد: " + q.warn + "\n" : "") +
     "این فقط نتیجه‌ی یک ارز و یک بازه است و اعتبار آماری ندارد. ملاک خوب بودن، پایدار بودن در چند ارز و چند سال است، نه یک عدد بالا.";
@@ -819,7 +834,7 @@ $("taddc").onclick = async () => {
   $("ttres").textContent += "\nاضافه شد، ولی خاموش است. در لیست تکنیک‌ها تیکش را بزن تا ربات از آن استفاده کند.";
 };
 const GSYS = "You convert a trading idea into ONE JavaScript function for a browser dashboard. Output exactly one fenced ```js code block that defines `function signal(candles, i, p)`. " +
-  "candles[j] = {t (ms epoch), o, h, l, c} are DAILY candles; use ONLY candles[0..i] and never an index above i; p is an array of numeric parameters; return 1 (bullish/long), -1 (bearish/short) or 0 (no opinion). " +
+  "candles[j] = {t (ms epoch), o, h, l, c} are candles of the selected timeframe (default daily); use ONLY candles[0..i] and never an index above i; p is an array of numeric parameters; return 1 (bullish/long), -1 (bearish/short) or 0 (no opinion). " +
   "Pure function: no network, no DOM, no globals, no randomness, no libraries; implement indicators yourself. " +
   "The first two lines inside the code block must be comments: `// name: <short Persian name>` and `// params: <comma separated default numbers>` (use p[0], p[1] ... in the code, with fallbacks to those defaults). " +
   "After the code block write at most 4 short lines in Persian: what the rule does, what each parameter means, and a reminder that it is untested. " +
@@ -859,9 +874,22 @@ $("gmk").onclick = async () => {
 renderTechs();
 renderTrade(); monitor(); setInterval(monitor, 30000);
 
-NAMES.forEach(n => {
+function tfNote(){
+  $("tfwarn").textContent = TF === "1d" ? "" : "تایم‌فریم کوتاه: دوره‌ی تکنیک‌ها بر حسب کندل همین تایم‌فریم است (SMA 150 یعنی ۱۵۰ کندل " + TFS[TF].name +
+    "). این ترکیب تست نشده، کارمزد بیشتر اثر دارد و تست‌های ما فقط روی کندل روزانه بود.";
+}
+$("tf").value = TF; tfNote();
+$("tf").onchange = () => {
+  TF = $("tf").value;
+  try { localStorage.setItem("tf", TF); } catch (e) {}
+  cache = {}; lastSig = {}; tfNote();
+  if (trade) $("tmsg").textContent = "توجه: معامله‌ی باز با تایم‌فریم قبلی باز شده، ولی سیگنال خروجش حالا با تایم‌فریم جدید بررسی می‌شود.";
+  showCoin(cur);
+  if ($("auto").checked) autoScan();
+};
+ASSETS.forEach(n => {
   const b = document.createElement("button");
-  b.className = "tab"; b.dataset.c = n; b.textContent = n;
+  b.className = "tab"; b.dataset.c = n; b.textContent = LABEL[n] || n;
   b.onclick = () => showCoin(n);
   $("tabs").appendChild(b);
 });
