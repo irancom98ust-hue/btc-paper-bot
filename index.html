@@ -25,28 +25,88 @@ section{background:var(--panel);border:1px solid var(--line);padding:16px;margin
 .small{color:var(--mut);font-size:.85rem}
 .wallet{display:flex;gap:28px;flex-wrap:wrap}
 .wallet b{font-size:1.4rem;font-weight:800;direction:ltr;display:inline-block}
-.pos{color:var(--ok)}.neg{color:var(--bad)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.85rem;color:var(--mut);margin-top:6px}.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-inline-end:6px}svg{display:block;max-width:100%;height:auto}#tv{height:380px;margin-top:8px}.tab.on{background:var(--ac);color:var(--bg)}.ev{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid var(--line);font-size:.9rem}.ev b.in{color:var(--ok)}.ev b.out{color:var(--bad)}.tcard{border-inline-start:6px solid var(--ac);background:var(--bg);padding:10px 14px;margin:10px 0}.tcard .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px 14px;margin:8px 0}.warn{color:var(--bad)}textarea{width:100%;margin:8px 0;font-family:Consolas,Menlo,monospace;font-size:.85rem}h3{font-size:.95rem;margin:16px 0 8px}.pre{white-space:pre-wrap}.pos{color:var(--ok)}.neg{color:var(--bad)}
 #log{max-height:360px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
 .m{padding:8px 12px;max-width:92%;white-space:pre-wrap}
 .me{background:var(--ac2);align-self:flex-start}
 .bot{background:var(--bg);border:1px solid var(--line);align-self:flex-end}
 .quick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
-button,input{font:inherit;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
 button{background:var(--panel);border:1px solid var(--ac);color:var(--ac);padding:6px 12px;cursor:pointer}
 button:hover{background:var(--ac2)}
-button:focus-visible,input:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
 .send{background:var(--ac);color:var(--bg)}
-input{background:var(--bg);border:1px solid var(--line);padding:7px 10px;width:100%}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);padding:7px 10px;width:100%}
 .ask{display:flex;gap:8px}
 .keys{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-bottom:10px}
 @media (max-width:560px){.keys{grid-template-columns:1fr}.row{grid-template-columns:48px 1fr 74px}}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
 <main>
 <h1>ربات دمو</h1>
 <p class="sub">فقط سیگنال را نشان می‌دهد. هیچ معامله واقعی انجام نمی‌شود.</p>
 <div class="verdict" id="verdict">در حال خواندن داده...</div>
+
+<section>
+<h2>نمودار روزانه و کارهای ربات</h2>
+<div class="quick" id="tabs"></div>
+<div id="tv" dir="ltr"></div>
+<p class="small" id="tvnote"></p>
+<p class="small" id="sr"></p>
+<div id="events"></div>
+</section>
+
+
+<section>
+<h2>ربات سرور (۲۴ ساعته، بدون نیاز به باز بودن صفحه)</h2>
+<p class="small" id="srvnote">در حال خواندن...</p>
+<div id="srvopen"></div>
+<div class="wallet" id="srvstats"></div>
+<div id="srvhist"></div>
+</section>
+
+<section>
+<h2>ربات داخل صفحه (فقط وقتی صفحه باز است)</h2>
+<p class="small">ربات با تکنیک‌های روشنِ پایین رأی می‌گیرد. جهت از رأی تکنیک‌ها، اندازه از نوسان، و حد ضرر و هدف از حمایت و مقاومت نمودار می‌آید. بعد معامله را خودش زیر نظر دارد و وقتی تکنیک‌ها دیگر موافق نبودند، یا به حد ضرر یا هدف خورد، می‌بندد. پول فرضی است.</p>
+<div class="keys"><input id="usd" type="number" min="1" value="1000" aria-label="سرمایه فرضی به دلار"><span class="small" id="tcoin">ارز: BTC</span></div>
+<label class="small"><input id="allowshort" type="checkbox" style="width:auto"> به ربات اجازه Short بده (آزمایشی و تست‌نشده)</label>
+<label class="small" style="display:block;margin-top:8px"><input id="auto" type="checkbox" style="width:auto"> ربات خودکار: خودش تصمیم بگیرد و باز کند (هر ۵ دقیقه، وقتی این صفحه باز است)</label>
+<p class="small" id="astat"></p>
+<div class="quick" style="margin-top:10px"><button class="send" id="bbot">ربات الان بررسی کند</button></div>
+<p class="small" id="tmsg"></p>
+<div id="tcard"></div>
+<div id="thist"></div>
+</section>
+
+<section>
+<h2>تکنیک‌های ربات</h2>
+<p class="small">ربات فقط وقتی معامله باز می‌کند که تکنیک‌های روشن طبق «قانون ترکیب» موافق باشند. هر تکنیک روی آخرین کندل روزانه‌ی کامل رأی می‌دهد. رأی‌های زیر برای ارزِ انتخاب‌شده در نمودار است.</p>
+<div id="techs"></div>
+<div class="ask" style="margin-top:12px"><select id="ttype" aria-label="نوع تکنیک"></select><input id="tp1" type="number" min="1"><input id="tp2" type="number" min="1"><button id="tadd">اضافه کن</button></div>
+<div class="ask" style="margin-top:10px;align-items:center"><span class="small" style="white-space:nowrap">قانون ترکیب:</span><select id="comb" aria-label="قانون ترکیب"><option value="all">همه موافق باشند</option><option value="majority">اکثریت موافق باشد</option></select></div>
+<p class="small">تا اینجا فقط «روند SMA 150» در تست‌های ما دوام آورد. بریک‌اوت، مومنتوم و RSI در همان تست‌ها از آن بدتر بودند و ترکیب‌شان هم بهتر نشد. روشن کردنشان فقط برای آزمایش است، نه چون ثابت شده که کار می‌کنند.</p>
+</section>
+
+<section>
+<h2>افزودن تکنیک جدید با کد یا PDF</h2>
+<p class="small">کد خودت را بچسبان، یا PDF آموزشی بده تا Gemini کد بنویسد. کد در یک Worker جدا اجرا می‌شود که به صفحه و کلید تو دسترسی ندارد. هر تکنیک جدید اول بک‌تست سریع می‌گیرد و خاموش اضافه می‌شود تا خودت روشنش کنی.</p>
+<div class="keys"><input id="tname" placeholder="نام تکنیک"><input id="tpar" placeholder="پارامترها، مثلاً 20,2"></div>
+<textarea id="tcode" rows="10" dir="ltr" spellcheck="false" placeholder="function signal(candles, i, p) {
+  // candles[j] = {t,o,h,l,c}، فقط تا candles[i]
+  // خروجی: 1 صعودی، -1 نزولی، 0 بدون نظر
+  return 0;
+}"></textarea>
+<div class="quick"><button id="ttest">تست سریع</button><button id="taddc">اضافه به ربات (خاموش)</button></div>
+<p class="small pre" id="ttres"></p>
+<h3>ساخت کد با Gemini</h3>
+<input type="file" id="pdf" accept="application/pdf" aria-label="فایل PDF آموزشی">
+<textarea id="gdesc" rows="3" dir="rtl" placeholder="کدام تکنیک را بسازد؟ مثلاً: «استراتژی صفحه ۱۲ PDF» یا خودت توضیح بده: خرید وقتی RSI زیر ۳۰ و قیمت بالای SMA 200"></textarea>
+<div class="quick"><button class="send" id="gmk">Gemini کد بسازد</button></div>
+<p class="small pre" id="gmsg"></p>
+<p class="small">کلید و مدل را از بخش «سؤال از Gemini» می‌خواند. کد ساخته‌شده فقط در کادر بالا می‌آید، خودت می‌خوانی و تست می‌کنی و اضافه می‌کنی. فقط کدی را اضافه کن که می‌فهمی یا به آن اعتماد داری.</p>
+</section>
 
 <section>
 <h2>پوزیشن هر ارز (درصد سهم خودش)</h2>
@@ -61,10 +121,24 @@ input{background:var(--bg);border:1px solid var(--line);padding:7px 10px;width:1
 </section>
 
 <section>
+<h2>نمودار کیف پول فرضی (شروع از ۱۰۰۰ دلار)</h2>
+<div id="c1" dir="ltr"></div><div class="legend" id="l1"></div>
+</section>
+
+<section>
 <h2>سؤال از Gemini</h2>
 <div class="keys">
 <input id="key" type="password" placeholder="کلید Gemini (فقط در مرورگر خودت می‌ماند)" autocomplete="off">
-<input id="model" value="gemini-2.5-flash" aria-label="نام مدل">
+<select id="model" aria-label="انتخاب مدل">
+<optgroup label="استدلال و برنامه‌نویسی">
+<option value="gemini-4-carbon">gemini-4-carbon | استدلال پیشرفته</option>
+<option value="gemini-4-argon">gemini-4-argon | کارهای پیچیده و تخصصی</option>
+<option value="gemini-3.8-flash">gemini-3.8-flash | سریع و قدرتمند</option>
+<option value="gemini-3.5-flash" selected>gemini-3.5-flash | سرعت و کیفیت مناسب</option>
+<option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite | سبک و کم‌هزینه</option>
+<option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite | بسیار سبک</option>
+</optgroup>
+</select>
 </div>
 <label class="small"><input id="rem" type="checkbox" style="width:auto"> کلید را در همین مرورگر به خاطر بسپار</label>
 <div class="quick" style="margin-top:10px">
@@ -111,6 +185,7 @@ const fmt = (n, d = 2) => Number(n).toLocaleString("en-US", {maximumFractionDigi
 function wallet(P){
   if (P.length < 2) return null;
   let eq = 1000, hold = 1, peak = 1000, dd = 0;
+  const eqS = [1000], hS = [1000];
   for (let i = 1; i < P.length; i++) {
     let s = 0, h = 0;
     NAMES.forEach(n => {
@@ -122,10 +197,11 @@ function wallet(P){
     });
     eq *= 1 + s / NAMES.length;
     hold *= 1 + h / NAMES.length;
+    eqS.push(eq); hS.push(hold * 1000);
     peak = Math.max(peak, eq);
     dd = Math.min(dd, eq / peak - 1);
   }
-  return {eq, hold: (hold - 1) * 100, dd: dd * 100, rows: P.length};
+  return {eq, hold: (hold - 1) * 100, dd: dd * 100, rows: P.length, eqS, hS};
 }
 
 function render(){
@@ -160,6 +236,58 @@ function render(){
       '<div>بیشترین افت<br><b>' + fmt(w.dd, 1) + '%</b></div>';
     $("wnote").textContent = w.rows < 60 ? "با کمتر از ۶۰ ردیف این اعداد معنی آماری ندارند." : "";
   }
+  drawCharts();
+}
+
+
+function chart(id, lid, dates, series, shade){
+  const el = $(id), n = dates.length;
+  if (n < 2) {
+    el.innerHTML = '<p class="small" dir="rtl">هنوز داده کافی نیست. وقتی لاگ حداقل ۲ ردیف داشته باشد نمودار پر می‌شود.</p>';
+    $(lid).innerHTML = "";
+    return;
+  }
+  const W = 640, H = 220, pl = 52, pr = 10, pt = 10, pb = 24;
+  const all = [];
+  series.forEach(s => s.v.forEach(x => { if (isFinite(x)) all.push(x); }));
+  let lo = Math.min(...all), hi = Math.max(...all);
+  if (hi === lo) { hi += 1; lo -= 1; }
+  const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
+  const X = i => pl + (W - pl - pr) * i / (n - 1);
+  const Y = v => pt + (H - pt - pb) * (1 - (v - lo) / (hi - lo));
+  let g = "";
+  for (let k = 0; k <= 3; k++) {
+    const v = lo + (hi - lo) * k / 3, y = Y(v);
+    g += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y + '" y2="' + y + '" stroke="var(--line)"/>' +
+         '<text x="' + (pl - 6) + '" y="' + (y + 4) + '" text-anchor="end" fill="var(--mut)" font-size="11">' + fmt(v, Math.abs(hi) > 1000 ? 0 : 2) + '</text>';
+  }
+  if (shade) shade.forEach((on, i) => {
+    if (!on) return;
+    const x0 = i === 0 ? X(0) : (X(i - 1) + X(i)) / 2;
+    const x1 = i === n - 1 ? X(i) : (X(i) + X(i + 1)) / 2;
+    g += '<rect x="' + x0 + '" y="' + pt + '" width="' + (x1 - x0) + '" height="' + (H - pt - pb) + '" fill="var(--ac2)"/>';
+  });
+  series.forEach(s => {
+    const d = s.v.map((v, i) => (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(v).toFixed(1)).join(" ");
+    g += '<path d="' + d + '" fill="none" stroke="' + s.color + '" stroke-width="2"' + (s.dash ? ' stroke-dasharray="5 4"' : "") + '/>';
+    g += '<circle cx="' + X(n - 1) + '" cy="' + Y(s.v[n - 1]) + '" r="3.5" fill="' + s.color + '"/>';
+  });
+  g += '<text x="' + pl + '" y="' + (H - 6) + '" fill="var(--mut)" font-size="11">' + dates[0] + '</text>' +
+       '<text x="' + (W - pr) + '" y="' + (H - 6) + '" text-anchor="end" fill="var(--mut)" font-size="11">' + dates[n - 1] + '</text>';
+  el.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="chart">' + g + "</svg>";
+  $(lid).innerHTML = series.map(s => '<span><i style="background:' + s.color + '"></i>' + s.name + "</span>").join("");
+}
+
+function drawCharts(){
+  const P = D.portfolio, w = wallet(P);
+  if (w) {
+    chart("c1", "l1", P.map(r => r.date), [
+      {name: "ربات", color: "var(--ac)", v: w.eqS},
+      {name: "نگهداری ۵ ارز", color: "var(--mut)", v: w.hS, dash: true}
+    ]);
+  } else {
+    chart("c1", "l1", [], []);
+  }
 }
 
 function context(){
@@ -169,7 +297,13 @@ function context(){
     btc_signal_last_5_rows: tail(D.signal, 5),
     okx_funding_oi_last_5: tail(D.okx, 5),
     bitget_funding_oi_last_5: tail(D.bitget, 5),
-    wallet_summary: wallet(D.portfolio)
+    wallet_summary: wallet(D.portfolio),
+    chart_coin: cur,
+    chart_recent_bot_actions: lastEvents,
+    bot_techniques_enabled: techs.filter(t => t.on).map(t => (t.name || t.type) + "(" + (t.p || []).join(",") + ")"),
+    server_engine: SRV.state ? {open: SRV.state.open, stats: SRV.stats, last_run: SRV.last} : null,
+    bot_virtual_trade_open: trade,
+    bot_virtual_trades_closed_last5: closed.slice(-5)
   });
 }
 const SYS = "You are the assistant of a personal paper-trading dashboard. Answer in Persian, short and plain. " +
@@ -215,7 +349,7 @@ async function ask(q){
     hist.push({role: "model", parts: [{text: t}]});
   } catch (e) {
     hist.pop();
-    wait.textContent = "خطا: " + e.message + "\nاگر درباره نام مدل است، نام را در کادر کنار کلید عوض کن.";
+    wait.textContent = "خطا: " + e.message + "\nاگر مدل در دسترس نیست، مدل دیگری را از لیست انتخاب کن.";
   }
 }
 
@@ -223,7 +357,558 @@ document.querySelectorAll("[data-q]").forEach(b => b.onclick = () => ask(b.datas
 $("go").onclick = () => ask($("q").value);
 $("q").addEventListener("keydown", e => { if (e.key === "Enter") ask($("q").value); });
 try { const k = localStorage.getItem("gk"); if (k) { $("key").value = k; $("rem").checked = true; } } catch (e) {}
+try { const m = localStorage.getItem("gm"); if (m) $("model").value = m; } catch (e) {}
+$("model").onchange = () => { try { localStorage.setItem("gm", $("model").value); } catch (e) {} };
 
+
+/* ---------- live candles + bot actions ---------- */
+const OKX = "https://www.okx.com/api/v5/market/";
+async function jget(u){ const r = await fetch(u); if (!r.ok) throw new Error(r.status); return r.json(); }
+const okRow = r => ({t: +r[0], o: +r[1], h: +r[2], l: +r[3], c: +r[4], k: r[8] === "1"});
+async function candlesOkx(c){
+  const inst = c + "-USDT";
+  let rows = (await jget(OKX + "candles?instId=" + inst + "&bar=1Dutc&limit=300")).data;
+  for (let i = 0; i < 4 && rows.length; i++) {
+    const j = await jget(OKX + "history-candles?instId=" + inst + "&bar=1Dutc&limit=100&after=" + rows[rows.length - 1][0]);
+    if (!j.data || !j.data.length) break;
+    rows = rows.concat(j.data);
+  }
+  return rows.map(okRow).sort((a, b) => a.t - b.t);
+}
+async function candlesBinance(c){
+  const j = await jget("https://data-api.binance.vision/api/v3/klines?symbol=" + c + "USDT&interval=1d&limit=1000");
+  return j.map(r => ({t: +r[0], o: +r[1], h: +r[2], l: +r[3], c: +r[4], k: +r[6] < Date.now()}));
+}
+async function getCandles(c){
+  try { const x = await candlesOkx(c); if (x.length > 200) return {x, src: "OKX"}; } catch (e) {}
+  try { const x = await candlesBinance(c); if (x.length > 200) return {x, src: "Binance"}; } catch (e) {}
+  throw new Error("no data");
+}
+
+// same rule as bot.py: close > SMA150, size = 0.40 / annualized 20d vol, capped at 1
+function replay(x){
+  const n = x.length, sma = Array(n).fill(null), size = Array(n).fill(0), ev = [];
+  for (let i = 149; i < n; i++) {
+    let s = 0; for (let j = i - 149; j <= i; j++) s += x[j].c; sma[i] = s / 150;
+  }
+  for (let i = 150; i < n; i++) {
+    if (!x[i].k) continue;
+    const r = []; for (let j = i - 19; j <= i; j++) r.push(x[j].c / x[j - 1].c - 1);
+    const m = r.reduce((a, b) => a + b, 0) / 20;
+    const sd = Math.sqrt(r.reduce((a, b) => a + (b - m) * (b - m), 0) / 19);
+    size[i] = x[i].c > sma[i] ? Math.min(1, 0.40 / (sd * Math.sqrt(365))) : 0;
+    if (i > 150 && x[i - 1].k) {
+      if (size[i - 1] === 0 && size[i] > 0) ev.push({i, type: "in"});
+      if (size[i - 1] > 0 && size[i] === 0) ev.push({i, type: "out"});
+    }
+  }
+  return {sma, size, ev};
+}
+
+let ch, candleS, smaS, cur = "BTC", cache = {}, lastEvents = [];
+function css(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function theme(){
+  if (!ch) return;
+  ch.applyOptions({
+    layout: {background: {type: LightweightCharts.ColorType.Solid, color: "transparent"}, textColor: css("--mut")},
+    grid: {vertLines: {color: css("--line")}, horzLines: {color: css("--line")}},
+    rightPriceScale: {borderColor: css("--line")}, timeScale: {borderColor: css("--line")}
+  });
+  candleS.applyOptions({upColor: css("--ok"), downColor: css("--bad"), wickUpColor: css("--ok"), wickDownColor: css("--bad")});
+  smaS.applyOptions({color: css("--ac")});
+}
+function initChart(){
+  if (ch) return true;
+  if (!window.LightweightCharts) { $("tvnote").textContent = "کتابخانه نمودار بارگذاری نشد. اینترنت یا VPN را چک کن."; return false; }
+  ch = LightweightCharts.createChart($("tv"), {autoSize: true, timeScale: {timeVisible: false}});
+  candleS = ch.addCandlestickSeries({borderVisible: false});
+  smaS = ch.addLineSeries({lineWidth: 2, priceLineVisible: false, lastValueVisible: false});
+  theme();
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", theme);
+  return true;
+}
+function draw(c){
+  const {x, src} = cache[c], b = replay(x);
+  candleS.setData(x.map(k => ({time: k.t / 1000, open: k.o, high: k.h, low: k.l, close: k.c})));
+  smaS.setData(b.sma.map((v, i) => v == null ? null : {time: x[i].t / 1000, value: v}).filter(Boolean));
+  botMk = (b.ev.map(e => e.type === "in"
+    ? {time: x[e.i].t / 1000, position: "belowBar", color: css("--ok"), shape: "arrowUp", text: "ورود"}
+    : {time: x[e.i].t / 1000, position: "aboveBar", color: css("--bad"), shape: "arrowDown", text: "خروج"}));
+  levels(x); overlay(); renderTechs();
+  ch.timeScale().setVisibleLogicalRange({from: Math.max(0, x.length - 200), to: x.length + 3});
+
+  const lastK = x.map(k => k.k).lastIndexOf(true);
+  const sz = b.size[lastK];
+  $("tvnote").textContent = "منبع قیمت: " + src + " | آخرین کندل کامل: " + new Date(x[lastK].t).toISOString().slice(0, 10) +
+    " | " + (sz > 0 ? "ربات در بازار است (" + fmt(sz * 100, 0) + "% سهم این ارز)" : "ربات نقد است (زیر SMA 150)") +
+    ". فلش‌ها قانون ربات را روی کندل‌های گذشته بازسازی کرده‌اند؛ از ۱۸ دسامبر ۲۰۲۶ به بعد با لاگ واقعی یکی‌اند.";
+  lastEvents = b.ev.slice(-8).reverse().map(e => ({
+    date: new Date(x[e.i].t).toISOString().slice(0, 10), action: e.type === "in" ? "enter" : "exit", close: x[e.i].c}));
+  const box = $("events");
+  box.innerHTML = "";
+  if (!lastEvents.length) box.innerHTML = '<p class="small">در این بازه هنوز ورود یا خروجی ثبت نشده.</p>';
+  b.ev.slice(-8).reverse().forEach(e => {
+    const d = document.createElement("div");
+    d.className = "ev";
+    d.innerHTML = '<span>' + new Date(x[e.i].t).toISOString().slice(0, 10) + '</span><b class="' + e.type + '">' +
+      (e.type === "in" ? "ورود" : "خروج") + '</b><span class="num">' + fmt(x[e.i].c, 2) + '</span>';
+    box.appendChild(d);
+  });
+}
+async function showCoin(c){
+  if (!initChart()) return;
+  cur = c;
+  $("tcoin").textContent = "ارز: " + c;
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.c === c));
+  $("tvnote").textContent = "در حال گرفتن قیمت...";
+  try { cache[c] = await getCandles(c); draw(c); }
+  catch (e) { $("tvnote").textContent = "قیمت زنده گرفته نشد (OKX و Binance از این مرورگر جواب ندادند). VPN را چک کن و صفحه را رفرش کن."; }
+}
+async function refreshLast(){
+  const e = cache[cur];
+  if (!e || document.hidden) return;
+  try {
+    let rows;
+    if (e.src === "OKX") rows = (await jget(OKX + "candles?instId=" + cur + "-USDT&bar=1Dutc&limit=2")).data.map(okRow);
+    else rows = (await jget("https://data-api.binance.vision/api/v3/klines?symbol=" + cur + "USDT&interval=1d&limit=2"))
+      .map(r => ({t: +r[0], o: +r[1], h: +r[2], l: +r[3], c: +r[4], k: +r[6] < Date.now()}));
+    rows.sort((a, b) => a.t - b.t).forEach(r => {
+      const i = e.x.findIndex(k => k.t === r.t);
+      if (i >= 0) e.x[i] = r; else e.x.push(r);
+    });
+    draw(cur);
+  } catch (err) {}
+}
+
+/* ---------- support/resistance + one-button virtual trade ---------- */
+let botMk = [], lvLines = [], tLines = [], SR = {sup: [], res: []}, trade = null, closed = [], lastPx = null;
+const FEE = 0.001;
+try { trade = JSON.parse(localStorage.getItem("trade") || "null"); closed = JSON.parse(localStorage.getItem("closed") || "[]"); } catch (e) {}
+function save(){ try { localStorage.setItem("trade", JSON.stringify(trade)); localStorage.setItem("closed", JSON.stringify(closed)); } catch (e) {} }
+
+function levels(x, price){
+  const w = 5, from = Math.max(w, x.length - 220), pts = [];
+  for (let i = from; i < x.length - w; i++) {
+    let up = true, dn = true;
+    for (let j = i - w; j <= i + w; j++) { if (x[j].h > x[i].h) up = false; if (x[j].l < x[i].l) dn = false; }
+    if (up) pts.push(x[i].h);
+    if (dn) pts.push(x[i].l);
+  }
+  pts.sort((a, b) => a - b);
+  const cl = [];
+  pts.forEach(p => {
+    const c = cl[cl.length - 1];
+    if (c && p / (c.sum / c.n) - 1 < 0.015) { c.sum += p; c.n++; } else cl.push({sum: p, n: 1});
+  });
+  const px = price || x[x.length - 1].c, lv = cl.map(c => ({p: c.sum / c.n, n: c.n}));
+  SR.sup = lv.filter(l => l.p < px).sort((a, b) => b.p - a.p).slice(0, 2);
+  SR.res = lv.filter(l => l.p > px).sort((a, b) => a.p - b.p).slice(0, 2);
+  if (price) return;
+  lvLines.forEach(l => candleS.removePriceLine(l)); lvLines = [];
+  SR.sup.forEach(l => lvLines.push(candleS.createPriceLine({price: l.p, color: css("--ok"), lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: "حمایت x" + l.n})));
+  SR.res.forEach(l => lvLines.push(candleS.createPriceLine({price: l.p, color: css("--bad"), lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: "مقاومت x" + l.n})));
+  const f = a => a.length ? a.map(l => fmt(l.p, 2) + " (" + l.n + " برخورد)").join(" ، ") : "نزدیک پیدا نشد";
+  $("sr").textContent = "حمایت: " + f(SR.sup) + "  |  مقاومت: " + f(SR.res) + "  (از قله‌ها و کف‌های ۲۰۰ روز اخیر؛ خط‌چین‌ها روی نمودارند)";
+}
+
+async function hourly(c){
+  try {
+    return (await jget(OKX + "candles?instId=" + c + "-USDT&bar=1H&limit=300")).data
+      .map(r => ({t: +r[0], h: +r[2], l: +r[3], c: +r[4]})).sort((a, b) => a.t - b.t);
+  } catch (e) {}
+  return (await jget("https://data-api.binance.vision/api/v3/klines?symbol=" + c + "USDT&interval=1h&limit=300"))
+    .map(r => ({t: +r[0], h: +r[2], l: +r[3], c: +r[4]}));
+}
+const dayT = t => Math.floor(t / 864e5) * 864e5 / 1000;
+function tradeMk(){
+  const e = cache[cur]; if (!e) return [];
+  const have = new Set(e.x.map(k => k.t / 1000)), out = [];
+  const add = (t, m) => { if (have.has(dayT(t))) out.push(Object.assign({time: dayT(t)}, m)); };
+  const ent = (tr) => ({position: tr.dir > 0 ? "belowBar" : "aboveBar", color: css("--ac"), shape: tr.dir > 0 ? "arrowUp" : "arrowDown", text: "ورود ربات"});
+  closed.filter(tr => tr.coin === cur).slice(-5).forEach(tr => {
+    add(tr.t0, ent(tr));
+    add(tr.t1, {position: "inBar", color: tr.net >= 0 ? css("--ok") : css("--bad"), shape: "circle", text: "بسته شد"});
+  });
+  if (trade && trade.coin === cur) add(trade.t, ent(trade));
+  return out;
+}
+function overlay(){
+  if (!ch) return;
+  tLines.forEach(l => candleS.removePriceLine(l)); tLines = [];
+  if (trade && trade.coin === cur) {
+    [["ورود ربات", trade.entry, css("--ac"), 0], ["حد ضرر", trade.stop, css("--bad"), 0], ["هدف", trade.target, css("--ok"), 0]]
+      .forEach(a => tLines.push(candleS.createPriceLine({price: a[1], color: a[2], lineWidth: 2, lineStyle: a[3], axisLabelVisible: true, title: a[0]})));
+  }
+  candleS.setMarkers(botMk.concat(tradeMk()).sort((a, b) => a.time - b.time));
+}
+
+function pnl(tr, price){
+  const g = tr.dir > 0 ? price / tr.entry - 1 : 1 - price / tr.entry, net = g - 2 * FEE;
+  return {net, usd: tr.usd * net};
+}
+function renderTrade(){
+  const card = $("tcard");
+  if (!trade) card.innerHTML = '<p class="small">معامله بازی وجود ندارد.</p>';
+  else {
+    const r = lastPx ? pnl(trade, lastPx) : null, cls = r && r.net < 0 ? "neg" : "pos";
+    card.innerHTML = '<div class="tcard"><b>' + trade.coin + (trade.dir > 0 ? " Long" : " Short") + "</b> | " + fmt(trade.usd, 0) + ' دلار | باز شد: ' +
+      new Date(trade.t).toISOString().slice(0, 16).replace("T", " ") + ' UTC<div class="g num">' +
+      "<span>ورود: " + fmt(trade.entry, 2) + "</span><span>حد ضرر: " + fmt(trade.stop, 2) + "</span><span>هدف: " + fmt(trade.target, 2) + "</span>" +
+      "<span>قیمت الان: " + (lastPx ? fmt(lastPx, 2) : "...") + "</span></div>" +
+      (trade.why ? '<p class="small">تصمیم ربات: ' + trade.why + "</p>" : "") +
+      (r ? '<b class="' + cls + ' num">' + fmt(r.net * 100, 2) + "% = " + fmt(r.usd, 2) + " دلار (بعد از کارمزد)</b>" : "") +
+      '<div style="margin-top:8px"><button id="bclose">بستن معامله</button></div></div>';
+    $("bclose").onclick = () => closeTrade(lastPx, "manual", Date.now());
+  }
+  const h = $("thist");
+  if (!closed.length) { h.innerHTML = ""; return; }
+  const tot = closed.reduce((a, t) => a + t.usd * t.net, 0), wins = closed.filter(t => t.net > 0).length;
+  h.innerHTML = '<p class="small">معامله‌های بسته‌شده: ' + closed.length + " | برد: " + wins + " | جمع سود و زیان: " + fmt(tot, 2) + " دلار</p>" +
+    closed.slice(-6).reverse().map(t => '<div class="ev"><span>' + t.coin + (t.dir > 0 ? " L" : " S") + " | " +
+      ({stop: "حد ضرر", target: "هدف", manual: "دستی", signal: "خروج تکنیک"})[t.why] + '</span><b class="' + (t.net >= 0 ? "in" : "out") + ' num">' +
+      fmt(t.net * 100, 2) + "%</b></div>").join("");
+}
+function closeTrade(price, why, time){
+  if (!trade || !price) return;
+  const r = pnl(trade, price);
+  closed.push({coin: trade.coin, dir: trade.dir, usd: trade.usd, entry: trade.entry, exit: price, why, net: r.net, t0: trade.t, t1: time});
+  closed = closed.slice(-30);
+  $("tmsg").textContent = "معامله بسته شد: " + fmt(r.net * 100, 2) + "% (" + fmt(r.usd, 2) + " دلار) بعد از کارمزد.";
+  trade = null; lastPx = null; save(); renderTrade(); overlay();
+}
+async function monitor(){
+  if (!trade) return;
+  try {
+    const hk = await hourly(trade.coin);
+    lastPx = hk[hk.length - 1].c;
+    let stale = trade.t < hk[0].t;
+    for (const k of hk) {
+      if (k.t <= trade.t) continue;                 // candle that contains the entry: judged by the live price below
+      const hitS = trade.dir > 0 ? k.l <= trade.stop : k.h >= trade.stop;
+      const hitT = trade.dir > 0 ? k.h >= trade.target : k.l <= trade.target;
+      if (hitS) return closeTrade(trade.stop, "stop", k.t);   // if both hit in one candle, stop counts first
+      if (hitT) return closeTrade(trade.target, "target", k.t);
+    }
+    if (trade.dir > 0 ? lastPx <= trade.stop : lastPx >= trade.stop) return closeTrade(trade.stop, "stop", Date.now());
+    if (trade.dir > 0 ? lastPx >= trade.target : lastPx <= trade.target) return closeTrade(trade.target, "target", Date.now());
+    if (await checkExit(lastPx)) return;
+    renderTrade();
+    if (stale) $("tcard").insertAdjacentHTML("beforeend", '<p class="small warn">این معامله از ۱۲ روز قدیمی‌تر است و ممکن است قبلاً به حد ضرر یا هدف خورده باشد. دستی ببندش.</p>');
+  } catch (e) {}
+}
+const lastIdx = x => x.map(k => k.k).lastIndexOf(true);
+const avg = (x, i, n) => { if (i < n - 1) return null; let t = 0; for (let j = i - n + 1; j <= i; j++) t += x[j].c; return t / n; };
+const rsiAt = (x, i) => { if (i < 14) return null; let g = 0, l = 0; for (let j = i - 13; j <= i; j++) { const d = x[j].c - x[j - 1].c; if (d > 0) g += d; else l -= d; } return l === 0 ? 100 : 100 - 100 / (1 + g / l); };
+// every technique returns +1 (bullish), -1 (bearish) or 0 (no opinion)
+const TYPES = {
+  trend: {name: "روند (قیمت و SMA)", pn: ["دوره SMA"], d: [150], f: (x, i, p) => { const m = avg(x, i, p[0]); return m == null ? 0 : x[i].c > m ? 1 : -1; }},
+  cross: {name: "تقاطع دو SMA", pn: ["سریع", "کند"], d: [50, 200], f: (x, i, p) => { const a = avg(x, i, p[0]), b = avg(x, i, p[1]); return a == null || b == null ? 0 : a > b ? 1 : -1; }},
+  breakout: {name: "شکست سقف و کف", pn: ["روز"], d: [50], f: (x, i, p) => {
+    if (i < p[0] + 1) return 0;
+    let hi = -1e18, lo = 1e18;
+    for (let j = i - p[0]; j < i; j++) { hi = Math.max(hi, x[j].h); lo = Math.min(lo, x[j].l); }
+    return x[i].c > hi ? 1 : x[i].c < lo ? -1 : 0; }},
+  momentum: {name: "مومنتوم (بازده N روز)", pn: ["روز"], d: [90], f: (x, i, p) => i < p[0] ? 0 : x[i].c > x[i - p[0]].c ? 1 : -1},
+  rsi: {name: "برگشت RSI 14", pn: ["آستانه خرید"], d: [30], f: (x, i, p) => { const r = rsiAt(x, i); return r == null ? 0 : r < p[0] ? 1 : r > 100 - p[0] ? -1 : 0; }}
+};
+let techs = [{type: "trend", p: [150], on: true}, {type: "breakout", p: [50], on: false}, {type: "momentum", p: [90], on: false}, {type: "rsi", p: [30], on: false}, {type: "cross", p: [50, 200], on: false}];
+let lastSig = {}, scanning = false;
+try { const t = JSON.parse(localStorage.getItem("techs") || "null"); if (t && t.length) techs = t; lastSig = JSON.parse(localStorage.getItem("lastsig") || "{}"); } catch (e) {}
+function saveTechs(){ try { localStorage.setItem("techs", JSON.stringify(techs)); localStorage.setItem("comb", $("comb").value); } catch (e) {} }
+function workerMain(){
+  onmessage = function (e) {
+    const d = e.data;
+    try {
+      const fn = new Function(d.code + "\n;return typeof signal === 'function' ? signal : null;")();
+      if (!fn) throw new Error("تابع signal پیدا نشد.");
+      const v = []; let firstErr = "";
+      for (let i = d.from; i < d.x.length; i++) {
+        let r = 0;
+        try { r = Number(fn(d.x, i, d.p)); } catch (err) { if (!firstErr) firstErr = String(err && err.message || err); }
+        v.push(r > 0 ? 1 : r < 0 ? -1 : 0);
+      }
+      postMessage({ok: true, v: v, warn: firstErr});
+    } catch (err) { postMessage({ok: false, err: String(err && err.message || err)}); }
+  };
+}
+const WSRC = "(" + workerMain.toString() + ")()";
+const slim = x => x.map(k => ({t: k.t, o: k.o, h: k.h, l: k.l, c: k.c}));
+function runCode(code, p, x, from){
+  return new Promise(res => {
+    let w;
+    try { w = new Worker(URL.createObjectURL(new Blob([WSRC], {type: "text/javascript"}))); }
+    catch (e) { res({ok: false, err: "مرورگر اجازه Worker نداد."}); return; }
+    const to = setTimeout(() => { w.terminate(); res({ok: false, err: "اجرا بیشتر از ۵ ثانیه طول کشید."}); }, 5000);
+    w.onmessage = ev => { clearTimeout(to); w.terminate(); res(ev.data); };
+    w.onerror = ev => { clearTimeout(to); w.terminate(); res({ok: false, err: ev.message || "خطا در کد"}); };
+    w.postMessage({code, p, x, from});
+  });
+}
+const tname = t => t.type === "custom" ? (t.name || "تکنیک من") : TYPES[t.type].name;
+const lab = v => v == null ? "..." : v > 0 ? "▲ صعودی" : v < 0 ? "▼ نزولی" : "– خنثی";
+async function votesFor(t, x, i){
+  if (t.type !== "custom") return TYPES[t.type].f(x, i, t.p);
+  const r = await runCode(t.code, t.p || [], slim(x.slice(0, i + 1)), i);
+  return r.ok && r.v.length ? r.v[0] : 0;
+}
+function renderTechs(){
+  const box = $("techs"); box.innerHTML = "";
+  const e = cache[cur], i = e ? lastIdx(e.x) : -1;
+  techs.forEach((t, k) => {
+    const d = document.createElement("div");
+    d.className = "ev";
+    d.innerHTML = '<label><input type="checkbox" style="width:auto" ' + (t.on ? "checked" : "") + "> " + tname(t) +
+      (t.p && t.p.length ? " (" + t.p.join("، ") + ")" : "") + (t.type === "custom" ? " [کد]" : "") + "</label><span>...</span><button>حذف</button>";
+    d.querySelector("input").onchange = ev => { t.on = ev.target.checked; saveTechs(); };
+    d.querySelector("button").onclick = () => { techs.splice(k, 1); saveTechs(); renderTechs(); };
+    box.appendChild(d);
+    const sp = d.querySelector("span");
+    if (i > 0) votesFor(t, e.x, i).then(v => { sp.textContent = lab(v); }); else sp.textContent = "...";
+  });
+}
+async function decide(c){
+  const e = cache[c];
+  if (!e) return {dir: 0, msg: "قیمت این ارز هنوز نیامده."};
+  const on = techs.filter(t => t.on);
+  if (!on.length) return {dir: 0, msg: "هیچ تکنیکی روشن نیست."};
+  const x = e.x, i = lastIdx(x), v = await Promise.all(on.map(t => votesFor(t, x, i)));
+  const pos = v.filter(u => u > 0).length, neg = v.filter(u => u < 0).length, n = v.length;
+  const need = $("comb").value === "all" ? n : Math.floor(n / 2) + 1;
+  const raw = pos >= need ? 1 : neg >= need ? -1 : 0;
+  const why = on.map((t, k) => tname(t) + (t.p && t.p.length ? " (" + t.p.join("،") + ")" : "") + " = " + (v[k] > 0 ? "+" : v[k] < 0 ? "-" : "0")).join(" ؛ ");
+  if (raw === 0) return {dir: 0, raw, why, msg: "ربات معامله نکرد: تکنیک‌ها موافق نیستند. " + why};
+  if (raw < 0 && !$("allowshort").checked) return {dir: 0, raw, why, msg: "تکنیک‌ها نزولی‌اند ولی Short خاموش است، پس ربات نقد می‌ماند. " + why};
+  return {dir: raw, raw, why, sig: x[i].t};
+}
+async function openBot(c, dir, why, auto){
+  const cap = +$("usd").value || 1000, x = cache[c].x, i = lastIdx(x), r = [];
+  for (let j = i - 19; j <= i; j++) r.push(x[j].c / x[j - 1].c - 1);
+  const m = r.reduce((u, v) => u + v, 0) / 20;
+  const vol = Math.sqrt(r.reduce((u, v) => u + (v - m) * (v - m), 0) / 19) * Math.sqrt(365), size = Math.min(1, 0.40 / vol);
+  const hk = await hourly(c), p = hk[hk.length - 1].c;
+  levels(x, p);
+  const sup = SR.sup[0], res = SR.res[0];
+  let stop, target;
+  if (dir > 0) {
+    stop = Math.min(Math.max(sup ? sup.p * 0.997 : p * 0.97, p * 0.90), p * 0.99);
+    target = Math.max(res ? res.p * 0.997 : p * 1.06, p * 1.01);
+  } else {
+    stop = Math.max(Math.min(res ? res.p * 1.003 : p * 1.03, p * 1.10), p * 1.01);
+    target = Math.min(sup ? sup.p * 1.003 : p * 0.94, p * 0.99);
+  }
+  trade = {coin: c, dir, usd: cap * size, cap, size, entry: p, stop, target, t: Date.now(), bot: true, why};
+  lastPx = p; save();
+  const rr = Math.abs(target - p) / Math.abs(stop - p);
+  $("tmsg").textContent = (auto ? "[خودکار] " : "") + "ربات روی " + c + " " + (dir > 0 ? "Long" : "Short") + " باز کرد. سهم " + fmt(size * 100, 0) +
+    "% از سرمایه (نوسان سالانه " + fmt(vol * 100, 0) + "%). ریسک به سود ۱ به " + fmt(rr, 2) + ". کارمزد رفت‌وبرگشت ۰.۲٪ کم می‌شود." +
+    (dir < 0 ? " توجه: Short با این قانون هرگز تست نشده است." : "");
+  if (c !== cur) await showCoin(c); else { levels(cache[cur].x); overlay(); }
+  renderTrade(); overlay();
+}
+async function checkExit(price){
+  if (!trade || !trade.bot) return false;
+  const c = trade.coin;
+  if (cache[c] && !cache[c].at) cache[c].at = Date.now();
+  if (!cache[c] || Date.now() - cache[c].at > 36e5) {
+    try { const f = await getCandles(c); f.at = Date.now(); cache[c] = f; } catch (e) {}
+  }
+  if (!cache[c]) return false;
+  const d = await decide(c);
+  if (d.raw === undefined) return false;
+  if (d.raw === trade.dir) return false;
+  if (!price) { try { const hk = await hourly(c); price = hk[hk.length - 1].c; } catch (e) { return false; } }
+  trade.why = (trade.why || "") + " | خروج: " + d.why;
+  closeTrade(price, "signal", Date.now());
+  return true;
+}
+async function botDecide(){
+  if (!(+$("usd").value > 0)) { $("tmsg").textContent = "سرمایه فرضی را درست وارد کن."; return; }
+  if (trade) {
+    $("tmsg").textContent = "ربات دارد معامله باز را بررسی می‌کند...";
+    const closedNow = await checkExit(lastPx);
+    if (!closedNow) $("tmsg").textContent = "ربات معامله را نگه می‌دارد: تکنیک‌ها هنوز با جهت معامله موافق‌اند و به حد ضرر یا هدف نخورده.";
+    return;
+  }
+  const d = await decide(cur);
+  if (!d.dir) { $("tmsg").textContent = d.msg; return; }
+  $("tmsg").textContent = "ربات دارد تحلیل می‌کند...";
+  try { await openBot(cur, d.dir, d.why, false); } catch (err) { $("tmsg").textContent = "قیمت گرفته نشد. VPN را چک کن و دوباره بزن."; }
+}
+async function autoScan(){
+  if (!$("auto").checked || scanning) return;
+  scanning = true;
+  try {
+    for (const c of NAMES) {
+      if (cache[c] && !cache[c].at) cache[c].at = Date.now();
+      if (!cache[c] || Date.now() - cache[c].at > 36e5) {
+        try { const f = await getCandles(c); f.at = Date.now(); cache[c] = f; } catch (e) {}
+      }
+    }
+    if (trade) await checkExit(lastPx);
+    const sym = []; let opened = false;
+    for (const c of NAMES) {
+      if (!cache[c]) { sym.push(c + " ؟"); continue; }
+      const d = await decide(c);
+      sym.push(c + (d.dir > 0 ? " ▲" : d.dir < 0 ? " ▼" : " –"));
+      if (!trade && !opened && d.dir !== 0 && lastSig[c] !== d.sig) {
+        lastSig[c] = d.sig;
+        try { localStorage.setItem("lastsig", JSON.stringify(lastSig)); } catch (e) {}
+        try { await openBot(c, d.dir, d.why, true); opened = true; } catch (e) {}
+      }
+    }
+    $("astat").textContent = "آخرین بررسی: " + new Date().toTimeString().slice(0, 5) + " | " + sym.join(" | ") + (trade ? " | یک معامله باز است" : "");
+  } finally { scanning = false; }
+}
+Object.keys(TYPES).forEach(k => { const o = document.createElement("option"); o.value = k; o.textContent = TYPES[k].name; $("ttype").appendChild(o); });
+$("ttype").onchange = () => {
+  const T = TYPES[$("ttype").value];
+  $("tp1").value = T.d[0]; $("tp1").placeholder = T.pn[0];
+  $("tp2").style.display = T.pn[1] ? "" : "none"; $("tp2").value = T.d[1] || ""; $("tp2").placeholder = T.pn[1] || "";
+};
+$("ttype").onchange();
+$("tadd").onclick = () => {
+  const T = TYPES[$("ttype").value], p = [+$("tp1").value];
+  if (T.pn[1]) p.push(+$("tp2").value);
+  if (!p.every(v => v > 0)) { $("tmsg").textContent = "عددهای تکنیک را درست وارد کن."; return; }
+  techs.push({type: $("ttype").value, p, on: true}); saveTechs(); renderTechs();
+};
+$("comb").onchange = saveTechs;
+try { const cb = localStorage.getItem("comb"); if (cb) $("comb").value = cb; if (localStorage.getItem("auto") === "1") { $("auto").checked = true; setTimeout(autoScan, 4000); } } catch (e) {}
+$("auto").onchange = () => { try { localStorage.setItem("auto", $("auto").checked ? "1" : "0"); } catch (e) {} if ($("auto").checked) autoScan(); else $("astat").textContent = ""; };
+setInterval(autoScan, 300000);
+$("bbot").onclick = botDecide;
+
+function parseParams(v){ return v.split(",").map(z => z.trim()).filter(Boolean).map(Number).filter(z => isFinite(z)); }
+async function quickTest(code, p){
+  const e = cache[cur];
+  if (!e) return {err: "قیمت نمودار هنوز نیامده."};
+  const x = e.x.filter(k => k.k), n = x.length;
+  const r = await runCode(code, p, slim(x), 0);
+  if (!r.ok) return {err: r.err};
+  let eq = 1, hold = 1, peak = 1, dd = 0, trades = 0, inm = 0, pos = 0;
+  for (let i = 0; i < n - 1; i++) {
+    const want = r.v[i] > 0 ? 1 : 0, ret = x[i + 1].c / x[i].c - 1;
+    if (want !== pos) { eq *= 1 - FEE; trades++; pos = want; }
+    if (pos) { eq *= 1 + ret; inm++; }
+    hold *= 1 + ret; peak = Math.max(peak, eq); dd = Math.min(dd, eq / peak - 1);
+  }
+  return {ret: (eq - 1) * 100, hold: (hold - 1) * 100, dd: dd * 100, trades, inm: inm / (n - 1) * 100, n, warn: r.warn};
+}
+function showTest(q){
+  if (q.err) { $("ttres").textContent = "خطا: " + q.err; return false; }
+  $("ttres").textContent = "بک‌تست سریع روی " + q.n + " کندل روزانه " + cur + " (فقط Long، کارمزد ۰.۱٪ هر طرف):\n" +
+    "سود: " + fmt(q.ret, 1) + "% | نگهداری: " + fmt(q.hold, 1) + "% | بیشترین افت: " + fmt(q.dd, 1) + "% | تعداد تغییر پوزیشن: " + q.trades +
+    " | زمان در بازار: " + fmt(q.inm, 0) + "%\n" + (q.warn ? "هشدار: کد در بعضی کندل‌ها خطا داد: " + q.warn + "\n" : "") +
+    "این فقط نتیجه‌ی یک ارز و یک بازه است و اعتبار آماری ندارد. ملاک خوب بودن، پایدار بودن در چند ارز و چند سال است، نه یک عدد بالا.";
+  return true;
+}
+$("ttest").onclick = async () => {
+  const code = $("tcode").value;
+  if (!code.trim()) { $("ttres").textContent = "اول کد را بچسبان."; return; }
+  $("ttres").textContent = "در حال تست...";
+  showTest(await quickTest(code, parseParams($("tpar").value)));
+};
+$("taddc").onclick = async () => {
+  const code = $("tcode").value;
+  if (!code.trim()) { $("ttres").textContent = "اول کد را بچسبان."; return; }
+  $("ttres").textContent = "در حال تست...";
+  const q = await quickTest(code, parseParams($("tpar").value));
+  if (!showTest(q)) return;
+  techs.push({type: "custom", name: $("tname").value.trim() || "تکنیک من", code, p: parseParams($("tpar").value), on: false});
+  saveTechs(); renderTechs();
+  $("ttres").textContent += "\nاضافه شد، ولی خاموش است. در لیست تکنیک‌ها تیکش را بزن تا ربات از آن استفاده کند.";
+};
+const GSYS = "You convert a trading idea into ONE JavaScript function for a browser dashboard. Output exactly one fenced ```js code block that defines `function signal(candles, i, p)`. " +
+  "candles[j] = {t (ms epoch), o, h, l, c} are DAILY candles; use ONLY candles[0..i] and never an index above i; p is an array of numeric parameters; return 1 (bullish/long), -1 (bearish/short) or 0 (no opinion). " +
+  "Pure function: no network, no DOM, no globals, no randomness, no libraries; implement indicators yourself. " +
+  "The first two lines inside the code block must be comments: `// name: <short Persian name>` and `// params: <comma separated default numbers>` (use p[0], p[1] ... in the code, with fallbacks to those defaults). " +
+  "After the code block write at most 4 short lines in Persian: what the rule does, what each parameter means, and a reminder that it is untested. " +
+  "If the PDF or description has no precise, codable rule, say so in Persian and do NOT invent one. Never claim the technique is profitable.";
+async function b64(file){
+  const buf = new Uint8Array(await file.arrayBuffer()); let s = "";
+  for (let i = 0; i < buf.length; i += 32768) s += String.fromCharCode.apply(null, buf.subarray(i, i + 32768));
+  return btoa(s);
+}
+$("gmk").onclick = async () => {
+  const key = $("key").value.trim(), f = $("pdf").files[0], desc = $("gdesc").value.trim();
+  if (!key) { $("gmsg").textContent = "اول کلید Gemini را در بخش «سؤال از Gemini» بچسبان."; return; }
+  if (!f && !desc) { $("gmsg").textContent = "یک PDF بده یا تکنیک را با کلمات توضیح بده."; return; }
+  if (f && f.size > 15e6) { $("gmsg").textContent = "PDF بزرگ‌تر از ۱۵ مگابایت است. بخش مهمش را جدا کن."; return; }
+  $("gmsg").textContent = "Gemini دارد می‌خواند و کد می‌نویسد...";
+  try {
+    const parts = [];
+    if (f) parts.push({inline_data: {mime_type: "application/pdf", data: await b64(f)}});
+    parts.push({text: desc || "اولین تکنیک معاملاتی قابل کدنویسی این PDF را به تابع signal تبدیل کن."});
+    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent($("model").value.trim()) + ":generateContent", {
+      method: "POST", headers: {"Content-Type": "application/json", "x-goog-api-key": key},
+      body: JSON.stringify({system_instruction: {parts: [{text: GSYS}]}, contents: [{role: "user", parts}]})
+    });
+    const j = await r.json();
+    if (j.error) throw new Error(j.error.message);
+    const text = (j.candidates[0].content.parts || []).map(z => z.text || "").join("");
+    const m = text.match(/```(?:js|javascript)?\s*([\s\S]*?)```/);
+    if (!m) { $("gmsg").textContent = text || "Gemini کدی نساخت."; return; }
+    const code = m[1].trim();
+    $("tcode").value = code;
+    const nm = code.match(/\/\/\s*name:\s*(.+)/i), pr = code.match(/\/\/\s*params:\s*([-0-9.,\s]+)/i);
+    if (nm && !$("tname").value.trim()) $("tname").value = nm[1].trim();
+    if (pr) $("tpar").value = pr[1].trim();
+    $("gmsg").textContent = text.replace(m[0], "").trim() + "\n\nکد در کادر بالا آمد. بخوانش، «تست سریع» را بزن و بعد اضافه کن.";
+  } catch (e) { $("gmsg").textContent = "خطا: " + e.message; }
+};
+renderTechs();
+renderTrade(); monitor(); setInterval(monitor, 30000);
+
+NAMES.forEach(n => {
+  const b = document.createElement("button");
+  b.className = "tab"; b.dataset.c = n; b.textContent = n;
+  b.onclick = () => showCoin(n);
+  $("tabs").appendChild(b);
+});
+showCoin("BTC");
+setInterval(refreshLast, 60000);
+
+/* ---------- 24/7 server engine (engine.py on GitHub Actions) ---------- */
+let SRV = {};
+async function getJson(f){
+  for (const u of ["data/" + f, BASE + f]) {
+    try { const r = await fetch(u, {cache: "no-store"}); if (r.ok) return await r.json(); } catch (e) {}
+  }
+  return null;
+}
+const WHYC = {stop: "حد ضرر", target: "هدف", signal: "خروج تکنیک"};
+async function loadServer(){
+  const [st, stats, tr, lg] = await Promise.all([getJson("engine_state.json"), getJson("stats.json"), getCsv("trades.csv"), getCsv("engine_log.csv")]);
+  SRV = {state: st, stats: stats, last: lg[lg.length - 1] || null};
+  if (!st || !lg.length) {
+    $("srvnote").textContent = "موتور سرور هنوز اجرا نشده. بعد از اضافه کردن engine.py و یک اجرای دستی ربات در گیت‌هاب، اینجا پر می‌شود.";
+    return;
+  }
+  const l = lg[lg.length - 1];
+  $("srvnote").textContent = "آخرین اجرا: " + l.time + " UTC | رأی‌ها: " + l.votes + " (+1 صعودی، -1 نزولی) | " + l.action + " | تعداد اجراها: " + lg.length;
+  const o = st.open, box = $("srvopen");
+  if (o) {
+    const r = pnl({dir: o.dir, entry: o.entry, usd: o.usd}, o.mark), cls = r.net < 0 ? "neg" : "pos";
+    box.innerHTML = '<div class="tcard"><b>' + o.coin + (o.dir > 0 ? " Long" : " Short") + "</b> | " + fmt(o.usd, 0) + ' دلار | باز شد: ' +
+      String(o.opened).slice(0, 16).replace("T", " ") + ' UTC<div class="g num"><span>ورود: ' + fmt(o.entry, 2) + "</span><span>حد ضرر: " + fmt(o.stop, 2) +
+      "</span><span>هدف: " + fmt(o.target, 2) + "</span><span>قیمت در آخرین اجرا: " + fmt(o.mark, 2) + '</span></div><p class="small">تصمیم ربات: ' + o.why +
+      '</p><b class="' + cls + ' num">' + fmt(r.net * 100, 2) + "% = " + fmt(r.usd, 2) + " دلار (بعد از کارمزد، در آخرین اجرا)</b></div>";
+  } else box.innerHTML = '<p class="small">الان معامله‌ی بازی ندارد و نقد است.</p>';
+  const S = stats, sb = $("srvstats");
+  if (S && S.n) {
+    sb.innerHTML = "<div>معامله‌ها<br><b>" + S.n + "</b></div><div>نرخ برد<br><b>" + fmt(S.win_rate_pct, 0) + "%</b></div>" +
+      "<div>ضریب سود<br><b>" + (S.profit_factor == null ? "-" : fmt(S.profit_factor, 2)) + "</b></div>" +
+      '<div>جمع سود و زیان<br><b class="' + (S.total_pnl_usd < 0 ? "neg" : "pos") + '">' + fmt(S.total_pnl_usd, 2) + "</b> دلار</div>" +
+      "<div>بیشترین افت<br><b>" + fmt(S.max_drawdown_pct, 1) + "%</b></div>";
+  } else sb.innerHTML = "";
+  const h = $("srvhist");
+  h.innerHTML = tr.length ? '<p class="small">آخرین معامله‌های بسته‌شده (از ' + (S && S.since || "") + "):</p>" +
+    tr.slice(-8).reverse().map(t => '<div class="ev"><span>' + String(t.closed).slice(0, 10) + " | " + t.coin + (+t.dir > 0 ? " L" : " S") + " | " +
+      (WHYC[String(t.why_close).split(" ")[0]] || "") + '</span><b class="' + (+t.net_pct >= 0 ? "in" : "out") + ' num">' + fmt(t.net_pct, 2) + "%</b></div>").join("")
+    : '<p class="small">هنوز معامله‌ی بسته‌شده‌ای ثبت نشده. تا وقتی همه‌ی ارزها زیر روند باشند، ربات سرور وارد نمی‌شود.</p>';
+}
+
+loadServer(); setInterval(loadServer, 300000);
 (async () => {
   [D.portfolio, D.signal, D.okx, D.bitget] = await Promise.all([
     getCsv("portfolio_log.csv"), getCsv("signal_log.csv"),
