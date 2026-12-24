@@ -25,7 +25,7 @@ section{background:var(--panel);border:1px solid var(--line);padding:16px;margin
 .small{color:var(--mut);font-size:.85rem}
 .wallet{display:flex;gap:28px;flex-wrap:wrap}
 .wallet b{font-size:1.4rem;font-weight:800;direction:ltr;display:inline-block}
-.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.85rem;color:var(--mut);margin-top:6px}.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-inline-end:6px}svg{display:block;max-width:100%;height:auto}#tv{height:380px;margin-top:8px}.tab.on{background:var(--ac);color:var(--bg)}.ev{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid var(--line);font-size:.9rem}.ev b.in{color:var(--ok)}.ev b.out{color:var(--bad)}.tcard{border-inline-start:6px solid var(--ac);background:var(--bg);padding:10px 14px;margin:10px 0}.tcard .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px 14px;margin:8px 0}.warn{color:var(--bad)}textarea{width:100%;margin:8px 0;font-family:Consolas,Menlo,monospace;font-size:.85rem}h3{font-size:.95rem;margin:16px 0 8px}.pre{white-space:pre-wrap}.pos{color:var(--ok)}.neg{color:var(--bad)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.85rem;color:var(--mut);margin-top:6px}.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-inline-end:6px}svg{display:block;max-width:100%;height:auto}#tv{height:380px;margin-top:8px}.tab.on{background:var(--ac);color:var(--bg)}.ev{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid var(--line);font-size:.9rem}.ev b.in{color:var(--ok)}.ev b.out{color:var(--bad)}.tcard{border-inline-start:6px solid var(--ac);background:var(--bg);padding:10px 14px;margin:10px 0}.tcard .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px 14px;margin:8px 0}.warn{color:var(--bad)}textarea{width:100%;margin:8px 0;font-family:Consolas,Menlo,monospace;font-size:.85rem}h3{font-size:.95rem;margin:16px 0 8px}.pre{white-space:pre-wrap}.tbl{border-collapse:collapse;width:100%;font-size:.85rem}.tbl th,.tbl td{border-top:1px solid var(--line);padding:6px 8px;text-align:center;white-space:nowrap}.pos{color:var(--ok)}.neg{color:var(--bad)}
 #log{max-height:360px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
 .m{padding:8px 12px;max-width:92%;white-space:pre-wrap}
 .me{background:var(--ac2);align-self:flex-start}
@@ -68,6 +68,13 @@ input,select,textarea{background:var(--bg);border:1px solid var(--line);padding:
 <div id="srvopen"></div>
 <div class="wallet" id="srvstats"></div>
 <div id="srvhist"></div>
+</section>
+
+<section>
+<h2>تحلیل تکنیکال (موتور ترکیبی)</h2>
+<p class="small" id="tanote">در حال خواندن...</p>
+<div id="taout"></div>
+<p class="small">▲ صعودی، ▼ نزولی، – بدون نظر. امتیاز بین ۱- و ۱+ است. این فقط تحلیل است: تا وقتی در config روشنش نکنی، ربات سرور با آن معامله نمی‌کند.</p>
 </section>
 
 <section>
@@ -315,6 +322,7 @@ function context(){
     timeframe: TF,
     chart_recent_bot_actions: lastEvents,
     bot_techniques_enabled: techs.filter(t => t.on).map(t => (t.name || t.type) + "(" + (t.p || []).join(",") + ")"),
+    technical_analysis: SRV.analysis || null,
     server_engine: SRV.state ? {open: SRV.state.open, stats: SRV.stats, last_run: SRV.last} : null,
     bot_virtual_trade_open: trade,
     bot_virtual_trades_closed_last5: closed.slice(-5)
@@ -907,7 +915,7 @@ async function getJson(f){
 const WHYC = {stop: "حد ضرر", target: "هدف", signal: "خروج تکنیک"};
 async function loadServer(){
   const [st, stats, tr, lg] = await Promise.all([getJson("engine_state.json"), getJson("stats.json"), getCsv("trades.csv"), getCsv("engine_log.csv")]);
-  SRV = {state: st, stats: stats, last: lg[lg.length - 1] || null};
+  SRV = {analysis: SRV.analysis, state: st, stats: stats, last: lg[lg.length - 1] || null};
   if (!st || !lg.length) {
     $("srvnote").textContent = "موتور سرور هنوز اجرا نشده. بعد از اضافه کردن engine.py و یک اجرای دستی ربات در گیت‌هاب، اینجا پر می‌شود.";
     return;
@@ -937,6 +945,31 @@ async function loadServer(){
 }
 
 loadServer(); setInterval(loadServer, 300000);
+const SN = {trend: "روند SMA", cross: "تقاطع SMA", donchian: "شکست کانال", momentum: "مومنتوم", macd: "MACD", rsi_rev: "برگشت RSI", boll_rev: "برگشت بولینگر"};
+const RG = {trend: "روندی", range: "رنج", mid: "میانی"};
+const DC = {LONG: "Long", FLAT: "نقد", SHORT: "Short"};
+async function loadAnalysis(){
+  const a = await getJson("analysis.json"), box = $("taout");
+  const names = a && a.assets ? Object.keys(a.assets) : [];
+  if (!names.length) {
+    $("tanote").textContent = "هنوز تحلیلی ثبت نشده. بعد از آپلود ta_engine.py و engine.py و یک اجرای دستی ربات، اینجا پر می‌شود.";
+    box.innerHTML = "";
+    return;
+  }
+  const keys = Object.keys(a.assets[names[0]].signals);
+  $("tanote").textContent = "آخرین تحلیل: " + a.time + " UTC | تایم‌فریم: " + a.timeframe;
+  let t = '<div style="overflow-x:auto"><table class="tbl"><tr><th>دارایی</th><th>تصمیم</th><th>امتیاز</th><th>حالت بازار</th>' +
+    keys.map(k => "<th>" + (SN[k] || k) + "</th>").join("") + "</tr>";
+  names.forEach(n => {
+    const r = a.assets[n];
+    t += "<tr><td>" + (n === "EURUSD" ? "EUR/USD" : (LABEL[n] || n)) + "</td><td><b>" + (DC[r.decision] || r.decision) + '</b></td><td class="num">' + fmt(r.score, 2) +
+      "</td><td>" + (RG[r.regime] || r.regime) + " (ADX " + (r.adx == null ? "-" : fmt(r.adx, 0)) + ")</td>" +
+      keys.map(k => "<td>" + (r.signals[k] > 0 ? "▲" : r.signals[k] < 0 ? "▼" : "–") + "</td>").join("") + "</tr>";
+  });
+  box.innerHTML = t + "</table></div>";
+  SRV.analysis = a.assets;
+}
+loadAnalysis(); setInterval(loadAnalysis, 300000);
 (async () => {
   [D.portfolio, D.signal, D.okx, D.bitget] = await Promise.all([
     getCsv("portfolio_log.csv"), getCsv("signal_log.csv"),

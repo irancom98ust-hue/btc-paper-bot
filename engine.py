@@ -42,7 +42,14 @@ def vote(df, tech):
     h = df["High"].to_numpy(float)
     lo = df["Low"].to_numpy(float)
     i = len(c) - 1
-    t, p = tech["type"], tech["p"]
+    t, p = tech["type"], tech.get("p", [])
+    if t == "ta":  # the combined technical-analysis engine (ta_engine.py)
+        try:
+            import ta_engine
+        except ImportError:
+            print("ta_engine.py not found: technique 'ta' gives no opinion")
+            return 0
+        return ta_engine.vote(df, tech.get("cfg"))
     if t == "trend":
         n = int(p[0])
         if i < n - 1:
@@ -85,7 +92,7 @@ def decide(df, cfg):
     neg = sum(1 for u in v if u < 0)
     raw = 1 if pos >= need else (-1 if neg >= need else 0)
     d = raw if (raw > 0 or (raw < 0 and cfg["allow_short"])) else 0
-    why = "; ".join("%s%s=%+d" % (t["type"], "/".join(str(x) for x in t["p"]), x)
+    why = "; ".join("%s%s=%+d" % (t["type"], "/".join(str(x) for x in t.get("p", [])), x)
                     for t, x in zip(techs, v))
     return {"raw": raw, "dir": d, "why": why, "sig": str(df.index[-1])[:10] if cfg["timeframe"] == "1D" else str(df.index[-1])}
 
@@ -323,6 +330,23 @@ def fetch_series(coin, tf, now):
     return drop_incomplete(df, tf, now)
 
 
+def write_analysis(now, daily, cfg):
+    """data/analysis.json for the dashboard. Never stops the engine."""
+    try:
+        import ta_engine
+    except ImportError:
+        print("ta_engine.py not found, analysis skipped")
+        return
+    out = {"time": now.strftime("%Y-%m-%d %H:%M"), "timeframe": cfg.get("timeframe", "1D"), "assets": {}}
+    for c, df in daily.items():
+        try:
+            out["assets"][c] = ta_engine.analyze(df, cfg.get("ta"))
+        except Exception as e:
+            print(c, "analysis error:", str(e)[:80])
+    with open(os.path.join(DATA, "analysis.json"), "w") as fh:
+        json.dump(out, fh, indent=2)
+
+
 def main():
     os.makedirs(DATA, exist_ok=True)
     cfg, state = load_cfg(), load_state()
@@ -344,6 +368,7 @@ def main():
         print("no data, engine skipped")
         return
     closed, votes, action = step(now, daily, hourly, state, cfg)
+    write_analysis(now, daily, cfg)
     if closed:
         rows = [[clean(r[k]) if k.startswith("why") else r[k] for k in TRADE_COLS] for r in closed]
         append_csv(os.path.join(DATA, "trades.csv"), rows, TRADE_COLS)
