@@ -1,0 +1,120 @@
+{
+  "time": "2026-12-24 09:22",
+  "timeframe": "1D",
+  "assets": {
+    "BTC": {
+      "time": "2026-12-23 00:00",
+      "decision": "FLAT",
+      "score": -0.545,
+      "regime": "trend",
+      "adx": 40.1,
+      "bull": 1,
+      "bear": 4,
+      "n": 7,
+      "signals": {
+        "trend": -1,
+        "cross": -1,
+        "donchian": -1,
+        "momentum": -1,
+        "macd": 1,
+        "rsi_rev": 0,
+        "boll_rev": 0
+      }
+    },
+    "ETH": {
+      "time": "2026-12-23 00:00",
+      "decision": "FLAT",
+      "score": -0.545,
+      "regime": "trend",
+      "adx": 30.7,
+      "bull": 1,
+      "bear": 4,
+      "n": 7,
+      "signals": {
+        "trend": -1,
+        "cross": -1,
+        "donchian": -1,
+        "momentum": -1,
+        "macd": 1,
+        "rsi_rev": 0,
+        "boll_rev": 0
+      }
+    },
+    "BNB": {
+      "time": "2026-12-23 00:00",
+      "decision": "FLAT",
+      "score": -0.545,
+      "regime": "trend",
+      "adx": 42.3,
+      "bull": 1,
+      "bear": 4,
+      "n": 7,
+      "signals": {
+        "trend": -1,
+        "cross": -1,
+        "donchian": -1,
+        "momentum": -1,
+        "macd": 1,
+        "rsi_rev": 0,
+        "boll_rev": 0
+      }
+    },
+    "SOL": {
+      "time": "2026-12-23 00:00",
+      "decision": "FLAT",
+      "score": -0.545,
+      "regime": "trend",
+      "adx": 30.6,
+      "bull": 1,
+      "bear": 4,
+      "n": 7,
+      "signals": {
+        "trend": -1,
+        "cross": -1,
+        "donchian": -1,
+        "momentum": -1,
+        "macd": 1,
+        "rsi_rev": 0,
+        "boll_rev": 0
+      }
+    },
+    "XRP": {
+      "time": "2026-12-23 00:00",
+      "decision": "FLAT",
+      "score": -0.545,
+      "regime": "trend",
+      "adx": 29.6,
+      "bull": 1,
+      "bear": 4,
+      "n": 7,
+      "signals": {
+        "trend": -1,
+        "cross": -1,
+        "donchian": -1,
+        "momentum": -1,
+        "macd": 1,
+        "rsi_rev": 0,
+        "boll_rev": 0
+      }
+    },
+    "GOLD": {
+      "time": "2026-12-23 00:00",
+      "decision": "FLAT",
+      "score": -0.429,
+      "regime": "mid",
+      "adx": 24.3,
+      "bull": 1,
+      "bear": 4,
+      "n": 7,
+      "signals": {
+        "trend": -1,
+        "cross": -1,
+        "donchian": -1,
+        "momentum": -1,
+        "macd": 1,
+        "rsi_rev": 0,
+        "boll_rev": 0
+      }
+    }
+  }
+}
