@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Paper Bot</title>
+<title>میز معاملات هوشمند</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap">
 <style>
 :root{--bg:#eef2f5;--panel:#fff;--ink:#1b2a3a;--mut:#5f7183;--line:#d5dde5;--ac:#1f6f8b;--ac2:#d8ebf2;--ok:#2a7a4b;--bad:#b3412f}
@@ -42,11 +42,45 @@ input,select,textarea{background:var(--bg);border:1px solid var(--line);padding:
 @media (max-width:560px){.keys{grid-template-columns:1fr}.row{grid-template-columns:48px 1fr 74px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+<style id="pro">
+:root{--bg:#f3f5fb;--panel:#ffffff;--ink:#101936;--mut:#5a6685;--line:#e0e5f1;--ac:#3b57d6;--ac2:#e9edff;--ok:#0b8a68;--bad:#c9284f}
+@media (prefers-color-scheme:dark){:root{--bg:#090e1d;--panel:#111930;--ink:#e7ecf8;--mut:#8d99b8;--line:#222d4c;--ac:#7391ff;--ac2:#1a2552;--ok:#2fd3a2;--bad:#ff5f81}}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{background:var(--bg);font-size:15px}
+main{max-width:1120px;padding:0 16px 56px}
+.hero{background:linear-gradient(135deg,#0e1738 0%,#24308a 60%,#3b57d6 100%);color:#fff;border-radius:0 0 22px 22px;padding:26px 24px 22px;margin:0 -4px 0}
+.hero h1{margin:0;font-size:1.7rem;letter-spacing:-.01em}
+.hero .sub{color:#c9d2ff;margin:4px 0 0}
+.tagline{display:inline-block;margin-top:12px;padding:3px 12px;border:1px solid rgba(255,255,255,.3);border-radius:99px;font-size:.8rem}
+nav{position:sticky;top:0;z-index:20;display:flex;gap:6px;overflow-x:auto;padding:10px 0;background:var(--bg);border-bottom:1px solid var(--line);margin-bottom:18px}
+nav a{white-space:nowrap;text-decoration:none;color:var(--mut);padding:5px 14px;border-radius:99px;font-size:.86rem;font-weight:600}
+nav a:hover{background:var(--ac2);color:var(--ac)}
+section{border-radius:16px;padding:20px;box-shadow:0 1px 2px rgba(16,25,54,.05),0 8px 24px rgba(16,25,54,.06)}
+h2{font-size:1.05rem;display:flex;align-items:center;gap:10px}
+h2::before{content:"";width:4px;height:1.1em;border-radius:4px;background:var(--ac)}
+.verdict{border-radius:14px;border:1px solid var(--line);border-inline-start:5px solid var(--ac);font-size:1.1rem}
+button,input,select,textarea{border-radius:10px}
+button{border:1px solid var(--line);color:var(--ink);font-weight:600;font-size:.9rem;padding:8px 14px}
+button:hover{border-color:var(--ac);color:var(--ac)}
+.send,.tab.on,.send:hover{background:var(--ac);border-color:var(--ac);color:#fff}
+input,select,textarea{padding:9px 12px}
+.tab{border-radius:99px;min-width:64px}
+.wallet{gap:12px}
+.wallet>div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 16px;min-width:130px;color:var(--mut);font-size:.85rem}
+.wallet>div b{color:var(--ink)}
+.wallet>div b.pos{color:var(--ok)}.wallet>div b.neg{color:var(--bad)}
+.tcard{border-radius:12px}
+.track,.fill{border-radius:99px}
+.tbl th{color:var(--mut);font-weight:600;background:var(--bg);position:sticky;top:0}
+.tbl tr:hover td{background:var(--ac2)}
+.m{border-radius:14px}
+@media (max-width:560px){section{padding:14px}.hero{padding:20px 16px}}
+</style>
 </head>
 <body>
 <main>
-<h1>ربات دمو</h1>
-<p class="sub">فقط سیگنال را نشان می‌دهد. هیچ معامله واقعی انجام نمی‌شود.</p>
+<header class="hero"><h1>میز معاملات هوشمند</h1><p class="sub">تحلیل، سیگنال و گزارش معاملات آزمایشی در یک صفحه</p><span class="tagline">حالت دمو: هیچ معامله واقعی انجام نمی‌شود</span></header>
+<nav id="nav"></nav>
 <div class="verdict" id="verdict">در حال خواندن داده...</div>
 
 <section>
@@ -68,6 +102,14 @@ input,select,textarea{background:var(--bg);border:1px solid var(--line);padding:
 <div id="srvopen"></div>
 <div class="wallet" id="srvstats"></div>
 <div id="srvhist"></div>
+</section>
+
+<section>
+<h2>گزارش معاملات و نمودار سود و زیان</h2>
+<div class="ask" style="margin-bottom:10px"><select id="rsrc" aria-label="منبع گزارش"><option value="server">ربات سرور (۲۴ ساعته)</option><option value="page">ربات داخل صفحه (همین مرورگر)</option></select><button id="rcsv">دانلود گزارش CSV</button></div>
+<p class="small" id="rsum"></p>
+<div id="c3" dir="ltr"></div><div class="legend" id="l3"></div>
+<div id="rtbl" style="overflow:auto;max-height:340px"></div>
 </section>
 
 <section>
@@ -108,8 +150,9 @@ input,select,textarea{background:var(--bg);border:1px solid var(--line);padding:
   // خروجی: 1 صعودی، -1 نزولی، 0 بدون نظر
   return 0;
 }"></textarea>
-<div class="quick"><button id="ttest">تست سریع</button><button id="taddc">اضافه به ربات (خاموش)</button></div>
+<div class="quick"><button id="ttest">تست سریع</button><button id="trob">تست مقاومت (همه دارایی‌ها)</button><button id="taddc">اضافه به ربات (خاموش)</button></div>
 <p class="small pre" id="ttres"></p>
+<p class="small pre" id="robres"></p>
 <h3>ساخت کد با Gemini</h3>
 <input type="file" id="pdf" accept="application/pdf" aria-label="فایل PDF آموزشی">
 <textarea id="gdesc" rows="3" dir="rtl" placeholder="کدام تکنیک را بسازد؟ مثلاً: «استراتژی صفحه ۱۲ PDF» یا خودت توضیح بده: خرید وقتی RSI زیر ۳۰ و قیمت بالای SMA 200"></textarea>
@@ -595,7 +638,7 @@ function closeTrade(price, why, time){
   if (!trade || !price) return;
   const r = pnl(trade, price);
   closed.push({coin: trade.coin, dir: trade.dir, usd: trade.usd, entry: trade.entry, exit: price, why, net: r.net, t0: trade.t, t1: time});
-  closed = closed.slice(-30);
+  closed = closed.slice(-500);
   $("tmsg").textContent = "معامله بسته شد: " + fmt(r.net * 100, 2) + "% (" + fmt(r.usd, 2) + " دلار) بعد از کارمزد.";
   trade = null; lastPx = null; save(); renderTrade(); overlay();
 }
@@ -841,6 +884,51 @@ $("taddc").onclick = async () => {
   saveTechs(); renderTechs();
   $("ttres").textContent += "\nاضافه شد، ولی خاموش است. در لیست تکنیک‌ها تیکش را بزن تا ربات از آن استفاده کند.";
 };
+let robCount = 0;
+function sideStats(x, v, from, to){
+  let eq = 1, peak = 1, dd = 0, pos = 0; const r = [];
+  for (let i = from; i < to; i++) {
+    const want = v[i] > 0 ? 1 : 0;
+    let ret = want * (x[i + 1].c / x[i].c - 1) - (want !== pos ? FEE : 0);
+    pos = want; r.push(ret); eq *= 1 + ret; peak = Math.max(peak, eq); dd = Math.min(dd, eq / peak - 1);
+  }
+  const m = r.reduce((a, b) => a + b, 0) / r.length, sd = Math.sqrt(r.reduce((a, b) => a + (b - m) * (b - m), 0) / (r.length - 1));
+  return {sharpe: sd > 0 ? m / sd * Math.sqrt(ppy()) : 0, dd: dd * 100};
+}
+async function robustTest(code, p){
+  const lines = []; let n = 0, passed = 0, stable = 0;
+  for (const c of ASSETS) {
+    $("robres").textContent = "تست مقاومت: " + (LABEL[c] || c) + "...";
+    try {
+      if (!cache[c]) cache[c] = await getCandles(c);
+      const x = cache[c].x.filter(k => k.k);
+      if (x.length < 300) continue;
+      const res = await runCode(code, p, slim(x), 0);
+      if (!res.ok) return "خطا در کد: " + res.err;
+      if (res.warn) return "کد در بعضی کندل‌ها خطا می‌دهد: " + res.warn;
+      const base = x.map((k, i) => TYPES.trend.f(x, i, [150]));
+      const a = 150, z = x.length - 1, mid = Math.floor((a + z) / 2);
+      const s = sideStats(x, res.v, a, z), t = sideStats(x, base, a, z);
+      const h1 = sideStats(x, res.v, a, mid).sharpe, h2 = sideStats(x, res.v, mid, z).sharpe;
+      const ok = s.sharpe >= t.sharpe && s.dd >= t.dd;
+      n++; if (ok) passed++; if (h1 > 0 && h2 > 0) stable++;
+      lines.push((LABEL[c] || c) + ": شارپ " + fmt(s.sharpe, 2) + " (روند " + fmt(t.sharpe, 2) + ") | افت " + fmt(s.dd, 0) + "% (روند " + fmt(t.dd, 0) + "%) | دو نیمه " +
+        fmt(h1, 1) + " / " + fmt(h2, 1) + " | " + (ok ? "قبول" : "رد"));
+    } catch (e) { lines.push((LABEL[c] || c) + ": قیمت گرفته نشد"); }
+  }
+  const verdict = n < 7 ? "ناقص: قیمت همه دارایی‌ها نیامد، حکم نمی‌دهم." :
+    (passed >= 5 && stable >= 4 ? "قبول برای آزمایش در دمو (هنوز اثبات نیست)." : "رد: از روند ساده بهتر نیست.");
+  return "معیار ثابت: حداقل ۵ از ۷ دارایی شارپ و افتی بدتر از روند SMA 150 نداشته باشند و حداقل ۴ دارایی در هر دو نیمه مثبت باشند.\n" +
+    lines.join("\n") + "\nقبول: " + passed + " از " + n + " | دو نیمه مثبت: " + stable + "\nحکم: " + verdict +
+    "\nتاریخچه اینجا کوتاه است (چند صد کندل)، پس حتی «قبول» ضعیف است. این کد شماره " + robCount + " است که امتحان می‌کنی؛ هر چه بیشتر امتحان کنی، احتمال قبولی شانسی بالاتر می‌رود.";
+}
+$("trob").onclick = async () => {
+  const code = $("tcode").value;
+  if (!code.trim()) { $("robres").textContent = "اول کد را بچسبان یا با Gemini بساز."; return; }
+  robCount++; $("trob").disabled = true;
+  try { $("robres").textContent = await robustTest(code, parseParams($("tpar").value)); }
+  finally { $("trob").disabled = false; }
+};
 const GSYS = "You convert a trading idea into ONE JavaScript function for a browser dashboard. Output exactly one fenced ```js code block that defines `function signal(candles, i, p)`. " +
   "candles[j] = {t (ms epoch), o, h, l, c} are candles of the selected timeframe (default daily); use ONLY candles[0..i] and never an index above i; p is an array of numeric parameters; return 1 (bullish/long), -1 (bearish/short) or 0 (no opinion). " +
   "Pure function: no network, no DOM, no globals, no randomness, no libraries; implement indicators yourself. " +
@@ -876,7 +964,8 @@ $("gmk").onclick = async () => {
     const nm = code.match(/\/\/\s*name:\s*(.+)/i), pr = code.match(/\/\/\s*params:\s*([-0-9.,\s]+)/i);
     if (nm && !$("tname").value.trim()) $("tname").value = nm[1].trim();
     if (pr) $("tpar").value = pr[1].trim();
-    $("gmsg").textContent = text.replace(m[0], "").trim() + "\n\nکد در کادر بالا آمد. بخوانش، «تست سریع» را بزن و بعد اضافه کن.";
+    $("gmsg").textContent = text.replace(m[0], "").trim() + "\n\nکد در کادر بالا آمد و تست مقاومت خودکار اجرا می‌شود. قبل از اضافه کردن، کد را هم بخوان.";
+    $("trob").onclick();
   } catch (e) { $("gmsg").textContent = "خطا: " + e.message; }
 };
 renderTechs();
@@ -970,12 +1059,63 @@ async function loadAnalysis(){
   SRV.analysis = a.assets;
 }
 loadAnalysis(); setInterval(loadAnalysis, 300000);
+let REP = [];
+const day16 = v => new Date(v).toISOString().slice(0, 16).replace("T", " ");
+const WHYR = {stop: "حد ضرر", target: "هدف", signal: "خروج تکنیک", manual: "دستی"};
+async function reportRows(src){
+  if (src === "page") return closed.map(t => ({coin: t.coin, dir: t.dir, open: day16(t.t0), close: day16(t.t1), entry: t.entry, exit: t.exit, usd: t.usd, pct: t.net * 100, pnl: t.usd * t.net, why: t.why}));
+  return (await getCsv("trades.csv")).map(t => ({coin: t.coin, dir: +t.dir, open: day16(t.opened), close: day16(t.closed), entry: +t.entry, exit: +t.exit, usd: +t.usd, pct: +t.net_pct, pnl: +t.pnl_usd, why: String(t.why_close).split(" ")[0]}));
+}
+async function renderReport(){
+  const src = $("rsrc").value, rows = await reportRows(src);
+  if (src !== $("rsrc").value) return;
+  REP = rows;
+  if (!rows.length) {
+    $("rsum").textContent = "هنوز معامله‌ی بسته‌شده‌ای ثبت نشده. بعد از اولین معامله، نمودار و جدول اینجا پر می‌شوند.";
+    $("c3").innerHTML = $("l3").innerHTML = $("rtbl").innerHTML = "";
+    return;
+  }
+  let total = 0, peak = 0, worst = 0, wins = 0;
+  const curve = [0];
+  rows.forEach(r => { total += r.pnl; curve.push(total); peak = Math.max(peak, total); worst = Math.min(worst, total - peak); if (r.pnl > 0) wins++; });
+  $("rsum").textContent = "معامله‌ها: " + rows.length + " | برد: " + wins + " (" + fmt(wins / rows.length * 100, 0) + "%) | جمع سود و زیان: " + fmt(total, 2) +
+    " دلار | بیشترین افت منحنی: " + fmt(worst, 2) + " دلار" + (rows.length < 30 ? " | کمتر از ۳۰ معامله است و هنوز معنی آماری ندارد." : "");
+  chart("c3", "l3", [rows[0].open.slice(0, 10)].concat(rows.map(r => r.close.slice(0, 10))), [{name: "سود و زیان تجمعی (دلار، بعد از کارمزد)", color: total < 0 ? "var(--bad)" : "var(--ok)", v: curve}]);
+  $("rtbl").innerHTML = '<table class="tbl"><tr><th>بسته شد</th><th>دارایی</th><th>جهت</th><th>ورود</th><th>خروج</th><th>درصد</th><th>دلار</th><th>دلیل</th></tr>' +
+    rows.slice().reverse().map(r => "<tr><td>" + r.close + "</td><td>" + r.coin + "</td><td>" + (r.dir > 0 ? "Long" : "Short") + "</td><td>" + fmt(r.entry, 4) + "</td><td>" + fmt(r.exit, 4) +
+      '</td><td class="' + (r.pnl < 0 ? "neg" : "pos") + ' num">' + fmt(r.pct, 2) + '%</td><td class="num">' + fmt(r.pnl, 2) + "</td><td>" + (WHYR[r.why] || "") + "</td></tr>").join("") + "</table>";
+}
+$("rsrc").onchange = renderReport;
+$("rcsv").onclick = () => {
+  if (!REP.length) { $("rsum").textContent = "هنوز معامله‌ای برای دانلود نیست."; return; }
+  const cols = ["coin", "dir", "open", "close", "entry", "exit", "usd", "pct", "pnl", "why"];
+  const text = [cols.join(",")].concat(REP.map(r => cols.map(c => r[c]).join(","))).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff" + text], {type: "text/csv"}));
+  a.download = "trades_" + $("rsrc").value + ".csv";
+  a.click();
+};
+setTimeout(renderReport, 2000); setInterval(renderReport, 60000);
 (async () => {
   [D.portfolio, D.signal, D.okx, D.bitget] = await Promise.all([
     getCsv("portfolio_log.csv"), getCsv("signal_log.csv"),
     getCsv("okx_funding_oi.csv"), getCsv("bitget_funding_oi.csv")
   ]);
   render();
+})();
+</script>
+<script>
+(() => {
+  const names = [[/نمودار روزانه/, "نمودار"], [/ربات سرور/, "ربات ۲۴ ساعته"], [/گزارش معاملات/, "گزارش"], [/تحلیل تکنیکال/, "تحلیل"],
+    [/داخل صفحه/, "معامله"], [/تکنیک‌های ربات/, "تکنیک‌ها"], [/افزودن تکنیک/, "ساخت استراتژی"], [/کیف پول/, "کیف پول"], [/سؤال از Gemini/, "دستیار Gemini"]];
+  const nav = document.getElementById("nav"), seen = {};
+  document.querySelectorAll("main section").forEach((sec, i) => {
+    const t = (sec.querySelector("h2") || {}).textContent || "";
+    const hit = names.find(n => n[0].test(t));
+    if (!hit || seen[hit[1]]) return;
+    seen[hit[1]] = 1; sec.id = "s" + i;
+    const a = document.createElement("a"); a.href = "#s" + i; a.textContent = hit[1]; nav.appendChild(a);
+  });
 })();
 </script>
 </body>
