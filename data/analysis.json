@@ -1,5 +1,5 @@
 {
-  "time": "2026-12-28 18:46",
+  "time": "2026-12-29 06:32",
   "timeframe": "1D",
   "assets": {
     "BTC": {
@@ -98,20 +98,20 @@
       }
     },
     "GOLD": {
-      "time": "2026-12-24 00:00",
+      "time": "2026-12-28 00:00",
       "decision": "FLAT",
-      "score": -0.429,
+      "score": -0.714,
       "regime": "mid",
       "adx": 24.1,
-      "bull": 1,
-      "bear": 4,
+      "bull": 0,
+      "bear": 5,
       "n": 7,
       "signals": {
         "trend": -1,
         "cross": -1,
         "donchian": -1,
         "momentum": -1,
-        "macd": 1,
+        "macd": -1,
         "rsi_rev": 0,
         "boll_rev": 0
       }
