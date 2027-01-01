@@ -1,13 +1,13 @@
 {
-  "time": "2027-01-01 05:58",
+  "time": "2027-01-01 16:29",
   "timeframe": "1D",
   "assets": {
     "BTC": {
-      "time": "2026-12-30 00:00",
+      "time": "2026-12-31 00:00",
       "decision": "FLAT",
-      "score": -0.545,
-      "regime": "trend",
-      "adx": 25.5,
+      "score": -0.429,
+      "regime": "mid",
+      "adx": 24.2,
       "bull": 1,
       "bear": 4,
       "n": 7,
@@ -22,11 +22,11 @@
       }
     },
     "ETH": {
-      "time": "2026-12-30 00:00",
+      "time": "2026-12-31 00:00",
       "decision": "FLAT",
       "score": -0.538,
       "regime": "range",
-      "adx": 19.4,
+      "adx": 19.0,
       "bull": 1,
       "bear": 5,
       "n": 7,
@@ -41,11 +41,11 @@
       }
     },
     "BNB": {
-      "time": "2026-12-30 00:00",
+      "time": "2026-12-31 00:00",
       "decision": "FLAT",
       "score": -0.545,
       "regime": "trend",
-      "adx": 30.2,
+      "adx": 28.3,
       "bull": 1,
       "bear": 4,
       "n": 7,
@@ -60,11 +60,11 @@
       }
     },
     "SOL": {
-      "time": "2026-12-30 00:00",
+      "time": "2026-12-31 00:00",
       "decision": "FLAT",
-      "score": -0.429,
-      "regime": "mid",
-      "adx": 20.6,
+      "score": -0.231,
+      "regime": "range",
+      "adx": 19.4,
       "bull": 1,
       "bear": 4,
       "n": 7,
@@ -79,11 +79,11 @@
       }
     },
     "XRP": {
-      "time": "2026-12-30 00:00",
+      "time": "2026-12-31 00:00",
       "decision": "FLAT",
       "score": -0.429,
       "regime": "mid",
-      "adx": 21.7,
+      "adx": 20.9,
       "bull": 1,
       "bear": 4,
       "n": 7,
